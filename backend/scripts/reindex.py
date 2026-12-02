@@ -42,6 +42,8 @@ def main() -> None:
             failed = 0
             for i, nid in enumerate(ids, 1):
                 t = time.time()
+                # in TRUOC khi embed: BGE-m3 tren CPU co the mat ca phut/ghi chu, khong in thi trong nhu bi treo
+                print(f"luot {rnd} [{i}/{len(ids)}] dang xu ly ghi chu {nid}...", flush=True)
                 st = index_note(conn, stores, embedder, nid, link_top_k=s.link_top_k,
                                 link_threshold=s.link_threshold, force=True)
                 failed += st != "ready"

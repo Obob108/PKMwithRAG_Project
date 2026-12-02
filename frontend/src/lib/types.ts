@@ -57,8 +57,12 @@ export type UpdateResult =
   | { kind: "title_taken" }
   | { kind: "bad_version" };
 
+export type NoteStatus = Pick<RemoteNote, "id" | "version" | "status" | "has_file" | "file_name">;
+
 export interface Api {
   listNotes(): Promise<RemoteNote[]>; // kèm nội dung
+  /** Chỉ trạng thái (không kèm nội dung): dùng khi theo dõi lập chỉ mục. Không có thì engine dùng listNotes. */
+  noteStatuses?(): Promise<NoteStatus[]>;
   cursor(): Promise<number>;
   changes(since: number): Promise<{ cursor: number; events: RemoteEvent[] }>;
   getNote(id: number): Promise<RemoteNote | null>;

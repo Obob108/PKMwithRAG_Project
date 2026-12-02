@@ -442,3 +442,19 @@ def test_attachments_api(client):
     svg = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
     bad = client.post("/api/attachments", headers=h, files={"file": ("x.png", svg, "image/png")})
     assert bad.status_code == 415
+
+
+def test_login_ignores_username_case(client):
+    # dang ky "Alice" roi go "alice" van dang nhap duoc (dang ky da chan trung theo lower())
+    assert client.post("/api/auth/login", data={"username": "ALICE", "password": "pw-alice"}).status_code == 200
+    assert client.post("/api/auth/login", data={"username": "Alice", "password": "sai"}).status_code == 401
+
+
+def test_chat_is_rate_limited_per_user(client):
+    h = login(client)
+    make_note(client, h, "A", "noi dung")
+    for _ in range(20):
+        assert client.post("/api/chat", json={"question": "hoi"}, headers=h).status_code == 200
+    assert client.post("/api/chat", json={"question": "hoi"}, headers=h).status_code == 429
+    # nguoi khac khong bi anh huong
+    assert client.post("/api/chat", json={"question": "hoi"}, headers=login(client, "bob")).status_code == 200

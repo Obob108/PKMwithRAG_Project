@@ -4,10 +4,10 @@ import type { KeyboardEvent } from "react";
 import type { HttpApi } from "../lib/api.ts";
 import {
   boundsOf, buildView, createSim, DENSITY_HINT, DENSITY_LABEL, densityCutoffs, folderColors, folderKey, hitTest,
-  highlightSet, isSettled, matchNodes, NO_FOLDER_COLOR, placeLabels, stepSim,
+  highlightSet, isSettled, matchNodes, NO_FOLDER_COLOR, placeLabels, relevance, RELEVANCE_LABEL, stepSim,
 } from "../lib/graphModel.ts";
 import type { Density, GEdge, GNode, GraphData, SearchMode, Sim, SimNode } from "../lib/graphModel.ts";
-import { extractTags } from "../lib/text.ts";
+import { displayTitle, extractTags } from "../lib/text.ts";
 import type { Folder, LocalNote } from "../lib/types.ts";
 
 interface Props {
@@ -94,7 +94,7 @@ export default function GraphView(p: Props) {
   // chọn / bảng
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const narrow = typeof window !== "undefined" && window.matchMedia?.("(max-width: 799px)").matches;
-  const [panelOpen, setPanelOpen] = useState(!narrow); // điện thoại: thu gọn sẵn để không che graph
+  const [panelOpen, setPanelOpen] = useState(false); // thu gọn sẵn để không che graph; bấm để mở bộ lọc
   const [legendOpen, setLegendOpen] = useState(!narrow);
 
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -146,7 +146,8 @@ export default function GraphView(p: Props) {
       ...data,
       nodes: data.nodes.map((n) => {
         const l = localById.get(n.id);
-        return l ? { ...n, folder_id: l.folder_id ?? null, title: l.title || n.title } : n;
+        // tiêu đề hiển thị: `title:` trong frontmatter nếu có (thay cho tên file kiểu 09-hoc-dua-tren-...)
+        return l ? { ...n, folder_id: l.folder_id ?? null, title: displayTitle(l.title || n.title, l.content) } : n;
       }),
     };
   }, [data, localById]);
@@ -187,6 +188,13 @@ export default function GraphView(p: Props) {
       : { nodes: [], edges: [] }),
     [merged, minScore, showOrphans, focusId, depth, hiddenFolders, tag, tagsOf, showWiki, showSemantic],
   );
+
+  // Ghi chú bị ẩn vì chưa có liên kết nào (ở mức mật độ hiện tại): báo rõ thay vì lặng lẽ giấu đi.
+  const orphanHidden = useMemo(() => {
+    if (!merged || showOrphans) return 0;
+    return buildView(merged, { minScore, showOrphans: true, focusId, depth, hiddenFolders, tag, tagsOf, showWiki, showSemantic }).nodes.length
+      - view.nodes.length;
+  }, [merged, view, minScore, showOrphans, focusId, depth, hiddenFolders, tag, tagsOf, showWiki, showSemantic]);
 
   // Số ghi chú mỗi thư mục (trước khi lọc thư mục, để chú thích vẫn hiện thư mục đang ẩn).
   const legendItems = useMemo(() => {
@@ -419,6 +427,7 @@ export default function GraphView(p: Props) {
 
       // Nút: màu = thư mục; hình tròn = ghi chú, hình vuông bo góc = PDF.
       const labelQ: { text: string; x: number; y: number; al: number; bold: boolean; pri: number }[] = [];
+      const nodeBoxes: [number, number, number, number][] = []; // nhãn không được che lên nút
       for (const n of sim.nodes) {
         const meta = info.get(n.id);
         if (!meta) continue;
@@ -428,6 +437,7 @@ export default function GraphView(p: Props) {
         const sy = ty + n.y * k;
         const rr = n.r * clamp(k, 0.7, 1.5) * sc;
         const isMatch = matches?.has(n.id) ?? false;
+        if (al > 0.3) nodeBoxes.push([sx - rr - 2, sy - rr - 2, sx + rr + 2, sy + rr + 2]);
         c.globalAlpha = al;
         c.fillStyle = colorFn(meta);
         if (isMatch) {
@@ -459,9 +469,9 @@ export default function GraphView(p: Props) {
       const boxes = labelQ.map((l) => {
         c.font = fontOf(l.bold);
         const half = c.measureText(l.text).width / 2 + 3;
-        return [l.x - half, l.y - 11, l.x + half, l.y + 4] as [number, number, number, number];
+        return [l.x - half, l.y - 10, l.x + half, l.y + 4] as [number, number, number, number];
       });
-      for (const i of placeLabels(boxes, labelQ.map((l) => l.pri >= 3000))) {
+      for (const i of placeLabels(boxes, labelQ.map((l) => l.pri >= 3000), nodeBoxes)) {
         const l = labelQ[i];
         c.globalAlpha = l.al;
         c.font = fontOf(l.bold);
@@ -751,7 +761,7 @@ export default function GraphView(p: Props) {
                 </select>
               </label>
               <div className="muted small">Thư mục: bấm vào tên trong bảng “Thư mục” để ẩn/hiện, bấm đôi để chỉ xem thư mục đó.</div>
-              <label className="check"><input type="checkbox" checked={showOrphans} onChange={(e) => setShowOrphans(e.target.checked)} /> Hiện ghi chú mồ côi</label>
+              <label className="check"><input type="checkbox" checked={showOrphans} onChange={(e) => setShowOrphans(e.target.checked)} /> Hiện ghi chú chưa có liên kết</label>
               <label className="check"><input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} /> Hiện nhãn</label>
             </div>
 
@@ -776,7 +786,10 @@ export default function GraphView(p: Props) {
                 <button onClick={() => { setHiddenFolders(new Set()); setTag(null); setShowWiki(true); setShowSemantic(true); setFocusId(null); setAdvanced(false); }}>Bỏ lọc</button>
               )}
             </div>
-            <div className="muted small">{view.nodes.length} ghi chú · {view.edges.length} liên kết</div>
+            <div className="muted small">
+              Đang hiện {view.nodes.length}/{merged?.nodes.length ?? 0} ghi chú · {view.edges.length} liên kết
+              {orphanHidden > 0 && <> · <button className="linklike" onClick={() => setShowOrphans(true)}>{orphanHidden} ghi chú chưa có liên kết (hiện)</button></>}
+            </div>
           </>
         )}
       </div>
@@ -843,9 +856,10 @@ export default function GraphView(p: Props) {
                 <li key={n.id}>
                   <button onClick={() => goTo(n.id)}>
                     <span className="dot" style={{ background: colorOf(n) }} /> <span className="nl-title">{n.title}</span>
-                    <span className="badge" title={edge.semantic_score !== null ? `Mức giống nhau về nội dung (AI tính)${edge.accepted ? ", bạn đã xác nhận ✓" : ""}` : "Liên kết bạn tự tạo bằng [[…]]"}>
+                    <span className={"badge" + (edge.semantic_score !== null && relevance(edge.semantic_score) === "duplicate" ? " warn" : "")}
+                          title={edge.semantic_score !== null ? `Độ tương đồng nội dung (cosine) ${edge.semantic_score.toFixed(2)}${edge.accepted ? ", bạn đã xác nhận ✓" : ""}` : "Liên kết bạn tự tạo bằng [[…]]"}>
                       {edge.wiki ? "[[ ]]" : ""}{edge.wiki && edge.semantic_score !== null ? " · " : ""}
-                      {edge.semantic_score !== null ? `${edge.accepted ? "✓ " : ""}giống ${Math.round(edge.semantic_score * 100)}%` : ""}
+                      {edge.semantic_score !== null ? `${edge.accepted ? "✓ " : ""}${RELEVANCE_LABEL[relevance(edge.semantic_score)]}` : ""}
                     </span>
                   </button>
                 </li>

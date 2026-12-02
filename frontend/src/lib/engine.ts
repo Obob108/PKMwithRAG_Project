@@ -486,6 +486,33 @@ export class SyncEngine {
     }
   }
 
+  private statusBusy = false;
+
+  /** Cập nhật trạng thái lập chỉ mục của MỌI ghi chú đang chờ bằng MỘT request (thay cho mỗi ghi chú một request).
+   *  Lượt trước chưa xong thì bỏ qua lượt này: trước đây 9 ghi chú chờ = 9 request mỗi 3 giây, chồng chất lên nhau
+   *  khi máy chủ bận embedding và làm cạn connection pool. */
+  async refreshStatuses(): Promise<void> {
+    const waiting = [...this.notes.values()].filter(
+      (n) => n.id !== null && !n.dirty && !n.deleted && (n.status === "pending" || n.status === "indexing"));
+    if (waiting.length === 0 || this.statusBusy) return;
+    this.statusBusy = true;
+    try {
+      const rows = this.api.noteStatuses ? await this.api.noteStatuses() : await this.api.listNotes();
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      for (const w of waiting) {
+        const cur = this.notes.get(w.key);
+        const r = cur && cur.id !== null ? byId.get(cur.id) : undefined;
+        if (r && cur && !cur.dirty && r.version === cur.base_version && (r.status !== cur.status || r.has_file !== cur.has_file)) {
+          this.set({ ...cur, status: r.status, has_file: r.has_file, file_name: r.file_name });
+        }
+      }
+    } catch {
+      // ngoại tuyến / máy chủ bận: lần sau thử lại
+    } finally {
+      this.statusBusy = false;
+    }
+  }
+
   /** Dùng sau khi tải lên file (sự kiện do chính thiết bị này gây ra nên không được đẩy lại). */
   async adoptRemote(id: number): Promise<string | null> {
     const r = await this.api.getNote(id);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   FOLDER_PALETTE, NO_FOLDER_COLOR, boundsOf, buildView, createSim, folderColors, folderKey, highlightSet, hitTest, isSettled,
-  densityCutoffs, matchNodes, neighborSet, placeLabels, quantile, stepSim,
+  densityCutoffs, matchNodes, neighborSet, placeLabels, quantile, relevance, RELEVANCE_LABEL, stepSim,
 } from "../src/lib/graphModel.ts";
 import type { GEdge, GNode, GraphData } from "../src/lib/graphModel.ts";
 
@@ -197,4 +197,19 @@ test("placeLabels skips labels that overlap an earlier one unless forced", () =>
   const boxes: [number, number, number, number][] = [[0, 0, 50, 10], [40, 5, 90, 15], [100, 0, 150, 10], [45, 2, 60, 12]];
   assert.deepEqual(placeLabels(boxes), [0, 2]);
   assert.deepEqual(placeLabels(boxes, [false, false, false, true]), [0, 2, 3]);
+});
+
+test("relevance turns cosine into words; near-identical notes are flagged as possible duplicates", () => {
+  assert.equal(relevance(0.99), "duplicate");
+  assert.equal(relevance(0.8), "high");
+  assert.equal(relevance(0.72), "mid");
+  assert.equal(relevance(0.66), "low");
+  assert.equal(RELEVANCE_LABEL[relevance(0.69)], "Hơi liên quan");
+});
+
+test("placeLabels never covers a node unless the label is forced", () => {
+  const label: [number, number, number, number][] = [[0, 0, 40, 10]];
+  const node: [number, number, number, number][] = [[30, 2, 42, 14]];
+  assert.deepEqual(placeLabels(label, [], node), []);
+  assert.deepEqual(placeLabels(label, [true], node), [0]);
 });

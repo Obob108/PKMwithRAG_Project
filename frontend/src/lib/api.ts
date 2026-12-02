@@ -1,6 +1,6 @@
 // Máy khách HTTP cho backend (đăng nhập, ghi chú, đồng bộ, hỏi đáp, SSE).
 import { ApiError, NetworkError } from "./types.ts";
-import type { Api, Folder, RemoteEvent, RemoteNote, UpdateResult } from "./types.ts";
+import type { Api, Folder, NoteStatus, RemoteEvent, RemoteNote, UpdateResult } from "./types.ts";
 import type { GraphData } from "./graphModel.ts";
 
 export interface Session {
@@ -241,6 +241,9 @@ export class HttpApi implements Api {
   // --- giao diện Api của engine
   listNotes(): Promise<RemoteNote[]> {
     return this.json<RemoteNote[]>("GET", "/api/notes?full=true");
+  }
+  noteStatuses(): Promise<NoteStatus[]> {
+    return this.json<NoteStatus[]>("GET", "/api/notes"); // không kèm nội dung: nhẹ hơn nhiều khi có hàng trăm ghi chú
   }
   async cursor(): Promise<number> {
     return (await this.json<{ cursor: number }>("GET", "/api/sync/changes")).cursor;

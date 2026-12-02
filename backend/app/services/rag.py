@@ -1,5 +1,10 @@
 """Sinh cau tra loi RAG tu cac chunk truy hoi duoc, kem danh sach nguon."""
+import logging
+import time
+
 from .retrieval import Hit, retrieve
+
+log = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = (
     "Bạn là trợ lý hỏi đáp trên ghi chú cá nhân của người dùng.\n"
@@ -42,8 +47,12 @@ def source_list(hits: list[Hit]) -> list[dict]:
 
 
 def answer_question(conn, store, embedder, llm, user_id: int, question: str, **retrieve_kwargs) -> dict:
+    t0 = time.monotonic()
     hits = retrieve(conn, store, embedder, user_id, question, **retrieve_kwargs)
+    t1 = time.monotonic()
     if not hits:
         return {"answer": NO_CONTEXT_ANSWER, "sources": [], "hits": []}
     answer = llm.generate(build_prompt(question, hits), system=SYSTEM_PROMPT)
+    # in ra log de biet cham o dau: tim kiem (embedding tren CPU) hay goi Gemini
+    log.warning("Hoi dap: tim ngu canh %.1fs, Gemini %.1fs", t1 - t0, time.monotonic() - t1)
     return {"answer": answer.strip(), "sources": source_list(hits), "hits": hits}

@@ -1,5 +1,6 @@
 import logging
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -49,6 +50,8 @@ def create_app(settings: Settings | None = None, *, embedder=None, llm=None, sto
         if real_embedder:  # nap BGE-m3 san o luong nen de lan lap chi muc dau khong phai cho
             threading.Thread(target=app.state.embedder.encode, args=(["khoi dong"],), daemon=True).start()
         yield
+        if app.state.index_executor is not None:
+            app.state.index_executor.shutdown(wait=False, cancel_futures=True)
         if app.state.event_hub is not None:
             app.state.event_hub.stop()
         db.close()
@@ -61,11 +64,16 @@ def create_app(settings: Settings | None = None, *, embedder=None, llm=None, sto
     app.state.event_hub = None
     app.state.llm = llm
     app.state.locks = {}
+    # Hang doi lap chi muc: MOT luong rieng, cac ghi chu xep hang trong hang doi chu khong ngoi cho khoa tren luong
+    # cua server (truoc day tai len 9 file = 9 luong bi giu, cong voi hoi trang thai lien tuc -> het ket noi pool).
+    # Test (embedder gia) van chay bang BackgroundTasks de xong ngay truoc khi request tra ve.
+    app.state.index_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="index") if real_embedder else None
     app.state.login_limiter = RateLimiter(limit=10, window=300)   # chi dem lan dang nhap SAI
     app.state.register_limiter = RateLimiter(limit=5, window=3600)
     app.state.reset_limiter = RateLimiter(limit=5, window=900)       # nhap SAI ma OTP: 5 lan/15 phut/IP
     app.state.forgot_ip_limiter = RateLimiter(limit=10, window=3600)  # xin ma: 10 lan/gio/IP
     app.state.forgot_email_limiter = RateLimiter(limit=3, window=3600)  # xin ma: 3 lan/gio/email
+    app.state.chat_limiter = RateLimiter(limit=20, window=300)  # hoi dap: 20 cau / 5 phut / tai khoan (han muc Gemini)
     app.state.mailer = mailer or _make_mailer(settings)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                        allow_methods=["*"], allow_headers=["*"])

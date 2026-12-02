@@ -249,9 +249,9 @@ export function stepSim(sim: Sim): void {
       }
       const d = Math.sqrt(d2);
       // đẩy nhau; khác cụm đẩy mạnh hơn để các cụm tách rời
-      let f = ((nodes[i].g === nodes[j].g ? 3200 : 5200) * a) / d2;
+      let f = ((nodes[i].g === nodes[j].g ? 4200 : 5600) * a) / d2;
       // va chạm: hai nút không được gần hơn tổng bán kính + khoảng cho nhãn
-      const minD = nodes[i].r + nodes[j].r + 26;
+      const minD = nodes[i].r + nodes[j].r + 42;
       if (d < minD) f += (minD - d) * 0.5;
       const fx = (dx / d) * f;
       const fy = (dy / d) * f;
@@ -268,7 +268,7 @@ export function stepSim(sim: Sim): void {
     const dy = q.y - p.y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
     // cạnh khác thư mục: dài và yếu, chỉ "chỉ đường" giữa hai cụm chứ không kéo chúng chồng lên nhau
-    const rest = l.cross ? 160 + (1 - l.w) * 80 : 55 + (1 - l.w) * 70;
+    const rest = l.cross ? 180 + (1 - l.w) * 80 : 75 + (1 - l.w) * 70;
     const k = l.cross ? 0.008 : 0.04;
     const f = (d - rest) * k * a * (0.5 + l.w);
     const fx = (dx / d) * f;
@@ -299,17 +299,35 @@ export function stepSim(sim: Sim): void {
 
 /** Nhãn: chọn những nhãn không đè lên nhau, ưu tiên theo thứ tự `items` (đặt nút quan trọng lên đầu).
  *  Mỗi khung là [x0, y0, x1, y1] trên màn hình; trả về chỉ số các nhãn được vẽ. */
-export function placeLabels(boxes: [number, number, number, number][], force: boolean[] = []): number[] {
+export function placeLabels(boxes: [number, number, number, number][], force: boolean[] = [],
+                            obstacles: [number, number, number, number][] = []): number[] {
+  // obstacles: khung các nút; nhãn không được che lên nút (trừ nhãn bắt buộc hiện)
   const placed: [number, number, number, number][] = [];
   const out: number[] = [];
+  const overlaps = (b: number[], p: number[]) => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1];
   boxes.forEach((b, i) => {
-    const hit = placed.some((p) => b[0] < p[2] && b[2] > p[0] && b[1] < p[3] && b[3] > p[1]);
+    const hit = placed.some((p) => overlaps(b, p)) || obstacles.some((o) => overlaps(b, o));
     if (!hit || force[i]) {
       placed.push(b);
       out.push(i);
     }
   });
   return out;
+}
+
+// ---------------------------------------------------------------- mức liên quan (thay cho "giống 69%")
+export type Relevance = "duplicate" | "high" | "mid" | "low";
+export const RELEVANCE_LABEL: Record<Relevance, string> = {
+  duplicate: "Có thể trùng", high: "Rất liên quan", mid: "Liên quan", low: "Hơi liên quan",
+};
+/** Cosine của BGE-m3 không phải "phần trăm giống": hai câu không liên quan vẫn ≈ 0.37, nên "69%" nghe thì yếu
+ *  nhưng thật ra là khá liên quan. Đổi sang chữ; mốc lấy theo phân bố cạnh của kho mẫu (Ít ≥ 0.74, Vừa ≥ 0.70).
+ *  ≥ 0.97: nội dung gần như y hệt, nhiều khả năng là bản sao. */
+export function relevance(score: number): Relevance {
+  if (score >= 0.97) return "duplicate";
+  if (score >= 0.75) return "high";
+  if (score >= 0.7) return "mid";
+  return "low";
 }
 
 export function isSettled(sim: Sim): boolean {

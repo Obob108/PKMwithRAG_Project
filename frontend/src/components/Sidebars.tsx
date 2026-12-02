@@ -7,6 +7,7 @@ import { highlightParts, searchNotes, sharedTerms } from "../lib/text.ts";
 import type { LinkIndex, OutlineItem } from "../lib/text.ts";
 import type { Folder, LocalNote } from "../lib/types.ts";
 import type { LeftTab, RightTab } from "../lib/ui.ts";
+import { relevance, RELEVANCE_LABEL } from "../lib/graphModel.ts";
 
 const icon = (n: LocalNote) => <Icon name={n.source === "pdf" ? "pdf" : "note"} size={15} className={"note-icon " + n.source} />;
 
@@ -447,9 +448,10 @@ function LinksPanel(p: RightProps) {
   const open = (id: number) => { const key = p.keyById(id); if (key) p.onOpenKey(key); else p.onOpenId(id); };
 
   const scoreBadge = (r: RelatedItem) => (
-    <button className={"badge badge-btn" + (explainId === r.note_id && pinned ? " on" : "")} aria-expanded={explainId === r.note_id}
-            title="Vì sao gợi ý? (bấm để ghim)" onClick={() => togglePin(r.note_id)}>
-      {Math.round((r.semantic_score ?? 0) * 100)}%
+    <button className={"badge badge-btn" + (explainId === r.note_id && pinned ? " on" : "") + (relevance(r.semantic_score ?? 0) === "duplicate" ? " warn" : "")}
+            aria-expanded={explainId === r.note_id}
+            title={`Độ tương đồng (cosine) ${(r.semantic_score ?? 0).toFixed(2)}. Vì sao gợi ý? (bấm để ghim)`} onClick={() => togglePin(r.note_id)}>
+      {RELEVANCE_LABEL[relevance(r.semantic_score ?? 0)]}
     </button>
   );
   const withExplain = (r: RelatedItem, row: ReactNode) => (

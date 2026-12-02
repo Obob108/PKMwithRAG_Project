@@ -433,3 +433,22 @@ test("folders survive a restart for offline display; old records without folder_
   const n = two.notes.get(firstKey(two))!;
   assert.deepEqual([n.folder_id, n.base_folder_id], [null, null]);
 });
+
+test("refreshStatuses updates every waiting note with ONE list request and skips while a request is in flight", async () => {
+  const server = new FakeServer();
+  const A = mk(server, "A");
+  await A.engine.init();
+  await A.engine.bootstrap();
+  A.engine.create("A", "a");
+  A.engine.create("B", "b");
+  await A.engine.settle();
+  for (const n of [...A.engine.notes.values()]) A.engine.notes.set(n.key, { ...n, status: "indexing" });
+  let calls = 0;
+  const orig = A.api.listNotes.bind(A.api);
+  A.api.listNotes = async () => { calls++; return (await orig()).map((r) => ({ ...r, status: "ready" })); };
+  await Promise.all([A.engine.refreshStatuses(), A.engine.refreshStatuses()]);
+  assert.equal(calls, 1);
+  assert.ok([...A.engine.notes.values()].every((n) => n.status === "ready"));
+  await A.engine.refreshStatuses(); // không còn ghi chú chờ: không gọi máy chủ
+  assert.equal(calls, 1);
+});

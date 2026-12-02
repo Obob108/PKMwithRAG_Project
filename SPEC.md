@@ -216,3 +216,14 @@ Ghi chú thiết kế:
 - scripts/backup.sh (pg_dump + uploads, giữ 14 ngày), scripts/cleanup_attachments.py (ảnh mồ côi).
 - Giới hạn còn lại: bộ giới hạn tốc độ đăng nhập/đăng ký nằm trong RAM (một tiến trình); token lưu localStorage
   (giảm rủi ro XSS bằng cách không dùng innerHTML; chặt hơn là cookie HttpOnly).
+
+## 15. Sửa lỗi 26/11
+- Embedding bỏ khối frontmatter YAML (giữ `title:`): mọi ghi chú cùng cấu trúc `title/topic/tags` làm đoạn đầu của hai
+  ghi chú không liên quan vẫn giống nhau → liên kết giả. Ghi chú cũ cần `python scripts/reindex.py --user <tên>`.
+- Graph view: gom cụm theo thư mục (mỗi thư mục một tâm trên vòng tròn), cạnh khác thư mục dài + yếu + mờ, nhãn không
+  đè nhãn/nút, tiêu đề và thẻ đọc từ frontmatter, mức liên quan bằng chữ (Rất liên quan ≥ 0.75, Liên quan ≥ 0.70,
+  Hơi liên quan, "Có thể trùng" ≥ 0.97) thay cho "giống 69%", chân bảng ghi "Đang hiện x/y ghi chú · n chưa có liên kết".
+- Hết connection pool khi tải nhiều file: lập chỉ mục chạy trong hàng đợi riêng (1 luồng) thay vì giữ luồng của server;
+  frontend hỏi trạng thái lập chỉ mục bằng MỘT request mỗi 4 giây (trước: mỗi ghi chú một request mỗi 3 giây).
+  Thông báo tải lên tổng kết số file lỗi và lý do.
+- Đăng nhập không phân biệt hoa/thường; /chat giới hạn 20 câu / 5 phút / tài khoản.

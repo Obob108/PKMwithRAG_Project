@@ -66,3 +66,18 @@ test("shared terms ignore accents, case, short and common words; highlight keeps
   assert.equal(parts.map((p) => p.text).join(""), "Tài liệu và Chunk");
   assert.deepEqual(highlightParts("abc", new Set()), [{ text: "abc", hit: false }]);
 });
+
+test("frontmatter: title and tags (inline list, comma list, YAML list) are read; body tags still count", async () => {
+  const { parseFrontmatter, displayTitle, stripFrontmatter, extractTags } = await import("../src/lib/text.ts");
+  const md = "---\ntitle: \"Học dựa trên dự án (PBL)\"\ntopic: New Ways to Learn\ntags: [project-based learning, Dewey]\n---\n# PBL\nNội dung #giao-duc\n";
+  const fm = parseFrontmatter(md)!;
+  assert.equal(fm.title, "Học dựa trên dự án (PBL)");
+  assert.deepEqual(fm.tags, ["project-based-learning", "Dewey"]);
+  assert.equal(displayTitle("09-hoc-dua-tren-du-an", md), "Học dựa trên dự án (PBL)");
+  assert.equal(displayTitle("ten-file", "# Không có frontmatter"), "ten-file");
+  assert.ok(stripFrontmatter(md).startsWith("# PBL"));
+  assert.deepEqual(extractTags(md), ["project-based-learning", "Dewey", "giao-duc"]);
+  assert.deepEqual(parseFrontmatter("---\ntags:\n  - a\n  - \"b c\"\nauthor: x\n---\nbody")!.tags, ["a", "b-c"]);
+  assert.deepEqual(parseFrontmatter("---\ntags: a, #b\n---\n")!.tags, ["a", "b"]);
+  assert.equal(parseFrontmatter("# A\n\n---\n\nB"), null); // đường kẻ ngang giữa bài không phải frontmatter
+});

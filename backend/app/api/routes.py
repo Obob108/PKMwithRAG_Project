@@ -110,6 +110,15 @@ def run_index(app, user_id: int, note_id: int) -> None:
         log.exception("Lap chi muc nen that bai (ghi chu %s)", note_id)
 
 
+def schedule_index(request: Request, background: BackgroundTasks, user_id: int, note_id: int) -> None:
+    """Dua ghi chu vao hang doi lap chi muc (luong rieng); khong co hang doi (test) thi chay sau khi tra loi."""
+    executor = getattr(request.app.state, "index_executor", None)
+    if executor is not None:
+        executor.submit(run_index, request.app, user_id, note_id)
+    else:
+        background.add_task(run_index, request.app, user_id, note_id)
+
+
 def _not_found() -> HTTPException:
     return HTTPException(status_code=404, detail="Không tìm thấy ghi chú")
 
@@ -149,8 +158,11 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(),
     if limiter.blocked(key):
         raise HTTPException(status_code=429, detail="Đăng nhập sai quá nhiều lần, thử lại sau vài phút")
     _check_captcha(request, captcha_token)
-    row = conn.execute("SELECT id, password_hash, token_version, role, is_active FROM users WHERE username = ?",
-                       (form.username,)).fetchone()
+    # Ten dang nhap khong phan biet hoa/thuong (dang ky da chan trung theo lower()); trung khop chinh xac duoc uu tien
+    # (tai khoan cu tao bang script co the chi khac nhau hoa/thuong).
+    row = conn.execute("SELECT id, password_hash, token_version, role, is_active FROM users "
+                       "WHERE lower(username) = lower(?) ORDER BY (username = ?) DESC LIMIT 1",
+                       (form.username.strip(), form.username.strip())).fetchone()
     if row is None or not verify_password(row["password_hash"], form.password):
         limiter.hit(key)
         raise HTTPException(status_code=401, detail="Sai tên đăng nhập hoặc mật khẩu")
@@ -271,7 +283,7 @@ def create_note(body: NoteCreate, request: Request, background: BackgroundTasks,
                 x_device_id: str | None = Header(default=None)):
     note = notes_svc.create_note(conn, user["id"], body.title, body.content,
                                  client_id=body.client_id, device_id=x_device_id, folder_id=body.folder_id)
-    background.add_task(run_index, request.app, user["id"], note["id"])
+    schedule_index(request, background, user["id"], note["id"])
     return note
 
 
@@ -318,7 +330,7 @@ def upload_note(request: Request, background: BackgroundTasks, file: UploadFile 
         if file_path:
             (s.upload_dir / file_path).unlink(missing_ok=True)
         raise
-    background.add_task(run_index, request.app, user["id"], note["id"])
+    schedule_index(request, background, user["id"], note["id"])
     return note
 
 
@@ -387,7 +399,7 @@ def update_note(note_id: int, body: NoteUpdate, request: Request, background: Ba
     except notes_svc.TitleTaken:
         raise HTTPException(status_code=409, detail="Đã có ghi chú khác dùng tiêu đề này")
     if out["reindex"]:  # chi doi thu muc thi khong can embed lai
-        background.add_task(run_index, request.app, user["id"], note_id)
+        schedule_index(request, background, user["id"], note_id)
     return {"result": out["result"], "note": out["note"]}
 
 
@@ -505,6 +517,13 @@ def search(request: Request, q: str = Query(..., min_length=1, max_length=500), 
 def chat(body: ChatRequest, request: Request, user: dict = Depends(current_user), conn=Depends(get_conn)):
     st = request.app.state
     s = st.settings
+    # Moi cau hoi ton han muc Gemini: gioi han theo tai khoan de mot nguoi (hay mot tab bi treo) khong dot het han muc.
+    limiter = getattr(st, "chat_limiter", None)
+    if limiter is not None:
+        key = str(user["id"])
+        if limiter.blocked(key):
+            raise HTTPException(status_code=429, detail="Bạn hỏi quá nhanh, đợi một chút rồi hỏi tiếp nhé.")
+        limiter.hit(key)
     llm = get_llm(request)
     use_graph = s.chat_use_graph if body.use_graph is None else body.use_graph
     try:

@@ -18,3 +18,16 @@ def test_reset_clears_key():
     assert rl.blocked("k")
     rl.reset("k")
     assert not rl.blocked("k")
+
+
+def test_chat_limiter_blocks_after_limit():
+    from app.core.ratelimit import RateLimiter
+
+    t = [0.0]
+    lim = RateLimiter(limit=20, window=300, clock=lambda: t[0])
+    for _ in range(20):
+        assert not lim.blocked("7")
+        lim.hit("7")
+    assert lim.blocked("7") and not lim.blocked("8")
+    t[0] = 301
+    assert not lim.blocked("7")

@@ -38,8 +38,58 @@ function* visibleLines(text: string): Generator<[string, number]> {
   }
 }
 
+// ---------------------------------------------------------------- frontmatter YAML (kiểu Obsidian)
+const FRONTMATTER_RE = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
+
+export interface Frontmatter {
+  title: string | null;
+  tags: string[];
+  end: number; // vị trí ngay sau khối frontmatter trong văn bản
+}
+
+const unquote = (v: string) => v.trim().replace(/^(["'])(.*)\1$/, "$2").trim();
+// thẻ trong frontmatter có thể có khoảng trắng ("project-based learning"): đổi thành "-" như thẻ #… của Obsidian
+const normTag = (v: string) => unquote(v).replace(/^#/, "").trim().replace(/\s+/g, "-");
+
+/** Đọc `title:` và `tags:` (dạng [a, b] / a, b / danh sách "- a") trong khối frontmatter ở đầu ghi chú. */
+export function parseFrontmatter(text: string): Frontmatter | null {
+  const m = FRONTMATTER_RE.exec(text);
+  if (!m) return null;
+  const lines = m[1].split(/\r?\n/);
+  let title: string | null = null;
+  const tags: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const kv = /^([A-Za-z_][\w-]*)\s*:\s*(.*)$/.exec(lines[i]);
+    if (!kv) continue;
+    const key = kv[1].toLowerCase();
+    const val = kv[2].trim();
+    if (key === "title" && val) title = unquote(val) || null;
+    if (key === "tags" || key === "tag") {
+      let items: string[] = [];
+      if (val.startsWith("[")) items = val.replace(/^\[|\]$/g, "").split(",");
+      else if (val) items = val.split(",");
+      else for (let j = i + 1; j < lines.length && /^\s*-\s+/.test(lines[j]); j++) items.push(lines[j].replace(/^\s*-\s+/, ""));
+      for (const t of items.map(normTag)) if (t && !tags.includes(t)) tags.push(t);
+    }
+  }
+  return { title, tags, end: m[0].length };
+}
+
+/** Bỏ khối frontmatter ở đầu (để xem trước / đếm từ...). */
+export function stripFrontmatter(text: string): string {
+  const fm = parseFrontmatter(text);
+  return fm ? text.slice(fm.end) : text;
+}
+
+/** Tiêu đề để HIỂN THỊ: `title:` trong frontmatter nếu có, ngược lại tiêu đề lưu (tên file). */
+export function displayTitle(title: string, content: string): string {
+  return parseFrontmatter(content)?.title || title;
+}
+
 export function extractTags(text: string): string[] {
-  const out: string[] = [];
+  const fm = parseFrontmatter(text);
+  const out: string[] = fm ? [...fm.tags] : [];
+  if (fm) text = text.slice(fm.end);
   const re = /(^|[\s(])#([\p{L}\p{N}_\/-]*[\p{L}_\/-][\p{L}\p{N}_\/-]*)/gu;
   for (const [line] of visibleLines(text)) {
     if (/^#{1,6}\s/.test(line)) continue; // tiêu đề, không phải thẻ

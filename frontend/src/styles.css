@@ -654,3 +654,8 @@ button.chip.active { background: var(--accent); color: #fff; }
 .admin-ok { color: var(--ok); }
 .admin-bad { color: var(--danger); font-weight: 600; }
 @media (max-width: 640px) { .admin-page { padding: 14px 10px 30px; } }
+
+/* nút trông như liên kết chữ (vd "17 ghi chú chưa có liên kết (hiện)" ở chân bảng graph) */
+.linklike { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+/* gợi ý có điểm gần như tuyệt đối: nhiều khả năng là bản sao */
+.badge.warn { background: rgba(224, 169, 59, 0.2); color: var(--warn); }

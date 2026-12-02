@@ -234,10 +234,10 @@ function Workspace({ session, onLogout, live, demo }: {
 
   const [linkRev, setLinkRev] = useState(0); // tăng khi người dùng ✓/✗ gợi ý → graph tải lại
   const toastTimer = useRef<number | undefined>(undefined);
-  const flash = useCallback((msg: string) => {
+  const flash = useCallback((msg: string, ms = 4000) => {
     setToast(msg);
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 4000);
+    toastTimer.current = window.setTimeout(() => setToast(null), ms);
   }, []);
 
   // Đóng tab của ghi chú đã bị xóa (kể cả xóa từ thiết bị khác).
@@ -257,11 +257,8 @@ function Workspace({ session, onLogout, live, demo }: {
   const activeKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (!online) return;
-    const t = window.setInterval(() => {
-      for (const n of notesRef.current) {
-        if (n.id !== null && !n.dirty && (n.status === "pending" || n.status === "indexing")) void engine.refreshStatus(n.key);
-      }
-    }, 3000);
+    // tab đang ẩn (mở nhiều tab) thì không hỏi: mỗi tab hỏi riêng sẽ nhân số request lên
+    const t = window.setInterval(() => { if (!document.hidden) void engine.refreshStatuses(); }, 4000);
     return () => window.clearInterval(t);
   }, [engine, online]);
 
@@ -367,18 +364,21 @@ function Workspace({ session, onLogout, live, demo }: {
   // ---------------------------------------------------------------- tải lên
   const upload = useCallback(async (files: FileList | File[]) => {
     let last: string | null = null;
-    for (const f of Array.from(files)) {
+    const list = Array.from(files);
+    const failed: string[] = [];
+    for (const f of list) {
       try {
         const r = await api.upload(f, uploadFolder.current);
         last = await engine.adoptRemote(r.id);
       } catch (e) {
-        flash(e instanceof ApiError ? `${f.name}: ${e.detail}` : e instanceof NetworkError ? "Cần kết nối mạng để tải lên" : `${f.name}: lỗi tải lên`);
+        failed.push(e instanceof ApiError ? `${f.name} (${e.detail})` : e instanceof NetworkError ? `${f.name} (mất mạng)` : `${f.name} (lỗi)`);
       }
     }
-    if (last) {
-      openKey(last);
-      flash("Đã tải lên. Hệ thống đang lập chỉ mục và tự tìm liên kết…");
-    }
+    if (last) openKey(last);
+    // Một thông báo tổng kết: trước đây thông báo "Đã tải lên" ghi đè mất lỗi của các file hỏng.
+    const ok = list.length - failed.length;
+    if (failed.length === 0) flash(`Đã tải lên ${ok} file. Hệ thống đang lập chỉ mục và tự tìm liên kết…`);
+    else flash(`Tải lên ${ok}/${list.length} file. Lỗi: ${failed.join("; ")}`, 12000);
   }, [api, engine, openKey, flash]);
 
   /** folderId: undefined = hỏi người dùng chọn thư mục (nếu có thư mục), null/số = tải thẳng vào đó. */
