@@ -130,6 +130,63 @@ Remove-Item Env:TEST_DATABASE_URL           # quay về chạy test trên SQLite
 Khác biệt khi chạy PostgreSQL: connection pool (`DB_POOL_SIZE`), đồng bộ trực tiếp bằng LISTEN/NOTIFY (không còn
 hỏi CSDL mỗi giây), vector nằm chung bảng `chunks` và ghi cùng transaction với nội dung.
 
+## Self-host trên laptop (Windows) + Tailscale Funnel
+Chạy toàn bộ trên laptop, công khai ra Internet bằng HTTPS mà không cần VPS, thẻ quốc tế hay mở cổng router
+(mạng nhà hay bị CGNAT). Backend phục vụ luôn giao diện đã build ở cổng 8000, nên chỉ có **một origin**:
+không cần Vite, Nginx hay chỉnh CORS. PWA và service worker chạy được vì Funnel cấp HTTPS thật.
+
+```
+Trình duyệt / điện thoại ──HTTPS──> https://<tên-máy>.<tailnet>.ts.net (Tailscale Funnel)
+                                        │ (đường hầm do laptop chủ động mở ra ngoài)
+                                        ▼
+                         laptop: uvicorn 127.0.0.1:8000 ── API /api/* + giao diện (frontend/dist)
+                                        └── PostgreSQL + pgvector (Docker, 127.0.0.1:5433)
+```
+
+### Cấu hình một lần
+1. **Mật khẩu PostgreSQL** (backend từ chối chạy production với mật khẩu mặc định `pkm`). Volume đã có dữ liệu thì đổi
+   bằng lệnh (dữ liệu giữ nguyên):
+   ```
+   docker compose exec db psql -U pkm -d pkm -c "ALTER USER pkm PASSWORD 'mat-khau-moi'"
+   ```
+   rồi tạo file `.env` ở **thư mục gốc** (cạnh `docker-compose.yml`, đã bị git bỏ qua): `POSTGRES_PASSWORD=mat-khau-moi`.
+2. **`backend/.env`**:
+   ```
+   ENVIRONMENT=production
+   JWT_SECRET=<python -c "import secrets; print(secrets.token_urlsafe(48))">
+   DATABASE_URL=postgresql://pkm:mat-khau-moi@127.0.0.1:5433/pkm
+   FRONTEND_DIST=../frontend/dist
+   ALLOW_REGISTRATION=false          # đã có đủ tài khoản thì tắt đăng ký (web công khai)
+   SMTP_USER=...  SMTP_PASSWORD=...  # Gmail App Password, để gửi OTP quên mật khẩu
+   ```
+   Đổi `JWT_SECRET` thì các phiên đăng nhập cũ hết hạn, phải đăng nhập lại.
+3. **Tailscale**: cài từ https://tailscale.com/download, đăng nhập (Google/GitHub, gói miễn phí, không cần thẻ).
+   Trong trang quản trị Tailscale → **DNS**: bật **HTTPS Certificates**. Sau đó mở PowerShell **Run as Administrator**:
+   ```
+   tailscale funnel --bg 8000
+   ```
+   Lần đầu lệnh mở trang web để bạn duyệt bật Funnel. Lệnh in ra địa chỉ công khai
+   `https://<tên-máy>.<tailnet>.ts.net`. Nhờ `--bg`, Funnel tự chạy lại sau khi khởi động máy;
+   tắt bằng `tailscale funnel --bg 8000 off`, xem trạng thái bằng `tailscale funnel status`.
+4. **Windows**: Settings → Power → khi cắm sạc *không* sleep; Control Panel → Power Options → "Choose what closing
+   the lid does" → *Do nothing* (gập máy vẫn chạy). Docker Desktop → Settings → *Start when you sign in*.
+
+### Mỗi lần chạy
+```
+powershell -ExecutionPolicy Bypass -File selfhost\start.ps1          # bật PostgreSQL, build giao diện nếu chưa có, chạy backend
+powershell -ExecutionPolicy Bypass -File selfhost\start.ps1 -Build   # sau khi sửa code frontend
+```
+Kiểm tra: `http://127.0.0.1:8000` trên laptop, rồi địa chỉ `.ts.net` trên điện thoại dùng **4G** (không dùng Wi-Fi nhà, để
+chắc chắn truy cập từ ngoài). Trên điện thoại: menu trình duyệt → *Thêm vào màn hình chính* để cài PWA.
+
+Ghi chú:
+- Không dùng `--reload` và chỉ chạy **một** tiến trình uvicorn: BGE-m3 nạp một lần (~2–3 GB RAM).
+- Funnel chuyển request vào 127.0.0.1 kèm `X-Forwarded-For`; script chạy uvicorn với `--forwarded-allow-ips 127.0.0.1`
+  nên giới hạn đăng nhập sai vẫn tính theo IP thật của người dùng.
+- Web chỉ truy cập được khi laptop bật, có mạng và đang chạy `start.ps1`. Ngày bảo vệ: mang laptop, dùng Wi-Fi trường hoặc
+  4G phát từ điện thoại là được, địa chỉ `.ts.net` không đổi.
+- Sao lưu: `bash backend/scripts/backup.sh` (chạy trong Git Bash), nên làm trước ngày bảo vệ.
+
 ## Triển khai lên VPS (ghi chú)
 - `backend/.env`: `ENVIRONMENT=production`, `JWT_SECRET` dài ngẫu nhiên, đổi mật khẩu PostgreSQL trong
   `docker-compose.yml` và `DATABASE_URL` (backend từ chối khởi động nếu còn cấu hình mặc định).

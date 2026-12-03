@@ -65,6 +65,9 @@ class Settings(BaseSettings):
 
     # Web
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    # Self-host: duong dan toi ban build giao dien (frontend/dist, tao bang `npm run build`). Dat thi backend phuc vu
+    # luon giao dien o cung cong 8000 (mot origin, khong can Vite/Nginx). De trong = chi chay API (moi truong dev).
+    frontend_dist: str = ""
     max_upload_mb: int = 10
     max_link_pdf_mb: int = 30  # PDF doc tu link (tai ho, khong luu)
     sse_max_seconds: int = 300

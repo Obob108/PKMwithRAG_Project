@@ -2,9 +2,11 @@ import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from .api.admin import router as admin_router
 from .api.routes import router
@@ -110,7 +112,37 @@ def create_app(settings: Settings | None = None, *, embedder=None, llm=None, sto
     def health() -> dict:
         return {"status": "ok"}
 
+    if settings.frontend_dist:
+        _mount_frontend(app, Path(settings.frontend_dist))  # PHAI dang ky sau cac router /api (route bat moi duong dan)
+
     return app
+
+
+def _mount_frontend(app: FastAPI, dist: Path) -> None:
+    """Phuc vu ban build React (SPA) cung origin voi API: file co that -> tra file; con lai -> index.html."""
+    dist = dist.resolve()
+    index = dist / "index.html"
+    if not index.is_file():
+        log.warning("FRONTEND_DIST=%s khong co index.html: chay `npm run build` trong thu muc frontend. "
+                    "Tam thoi chi phuc vu API.", dist)
+        return
+    log.info("Phuc vu giao dien tu %s", dist)
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):  # API sai duong dan: tra 404 JSON, khong tra trang web
+            raise HTTPException(status_code=404, detail="Not Found")
+        if path:
+            target = (dist / path).resolve()
+            if target.is_file() and target.is_relative_to(dist):  # chan ../ ra ngoai thu muc dist
+                if path in ("sw.js", "manifest.webmanifest"):
+                    cache = "no-cache"  # service worker moi phai toi tay trinh duyet ngay khi build lai
+                elif path.startswith("assets/"):
+                    cache = "public, max-age=31536000, immutable"  # ten file co hash cua Vite
+                else:
+                    cache = "public, max-age=3600"
+                return FileResponse(target, headers={"Cache-Control": cache})
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 app = create_app()
