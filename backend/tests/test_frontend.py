@@ -30,6 +30,7 @@ def test_serves_index_files_and_spa_fallback(tmp_path):
         r = c.get("/assets/app-abc123.js")
         assert r.text == "console.log(1)" and "immutable" in r.headers["cache-control"]
         assert c.get("/sw.js").headers["cache-control"] == "no-cache"
+        assert r.headers["content-type"].startswith("text/javascript")  # Windows: registry hay khai text/plain
 
 
 def test_api_still_works_and_unknown_api_is_404_json(tmp_path):

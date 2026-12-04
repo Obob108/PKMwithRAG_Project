@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -127,6 +128,12 @@ def _mount_frontend(app: FastAPI, dist: Path) -> None:
                     "Tam thoi chi phuc vu API.", dist)
         return
     log.info("Phuc vu giao dien tu %s", dist)
+    # Windows: Python doc kieu MIME tu registry, nhieu may khai .js = text/plain -> trinh duyet tu choi chay module JS
+    # (trang trang/den, khong loi). Ghi de bang kieu chuan truoc khi FileResponse doan kieu.
+    for mime, ext in (("text/javascript", ".js"), ("text/javascript", ".mjs"), ("text/css", ".css"),
+                      ("application/manifest+json", ".webmanifest"), ("image/svg+xml", ".svg"),
+                      ("application/wasm", ".wasm")):
+        mimetypes.add_type(mime, ext)
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> FileResponse:
