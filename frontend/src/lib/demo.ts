@@ -324,6 +324,9 @@ export class DemoApi extends HttpApi {
   async fetchAttachment(): Promise<Blob> {
     throw new ApiError(404, "Bản demo không có ảnh đính kèm");
   }
+  async fetchPdfLink(): Promise<Blob> {
+    throw new ApiError(403, DEMO_ONLY);
+  }
   async fetchFile(): Promise<Blob> {
     throw new ApiError(404, "Bản demo không có file PDF");
   }

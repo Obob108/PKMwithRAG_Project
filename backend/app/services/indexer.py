@@ -16,7 +16,7 @@ import logging
 import numpy as np
 
 from . import notes as notes_svc
-from .chunking import chunk_markdown, extract_wikilinks
+from .chunking import chunk_markdown, extract_wikilinks, is_reference_chunk
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +51,7 @@ def index_note(
     *,
     link_top_k: int = 5,
     link_threshold: float = 0.65,
+    skip_references: bool = False,
     force: bool = False,
 ) -> str:
     """Lap chi muc mot ghi chu. Tra ve trang thai cuoi: 'ready' hoac 'failed'."""
@@ -73,7 +74,7 @@ def index_note(
             else np.zeros((0, 0), dtype="float32")
         )
         store = stores.get(note["user_id"], conn=conn)
-        _replace_index(conn, store, note, chunks, vectors, link_top_k, link_threshold)
+        _replace_index(conn, store, note, chunks, vectors, link_top_k, link_threshold, skip_references)
         conn.execute(
             "UPDATE notes SET status = 'ready', content_hash = ?, error = NULL, "
             "updated_at = CURRENT_TIMESTAMP WHERE id = ?",
@@ -91,16 +92,35 @@ def index_note(
         return "failed"
 
 
-def _replace_index(conn, store, note, chunks, vectors, link_top_k, link_threshold) -> None:
+def _replace_index(conn, store, note, chunks, vectors, link_top_k, link_threshold,
+                   skip_references: bool = False) -> None:
     note_id, user_id = note["id"], note["user_id"]
     old_ids = [r[0] for r in conn.execute("SELECT id FROM chunks WHERE note_id = ?", (note_id,))]
     old_set = set(old_ids)
 
     # 1) Lang gieng cua chunk moi (vector cu cua chinh ghi chu nay bi bo qua).
+    #    skip_references: chunk tai lieu tham khao khong tao canh va khong duoc lam dich (xem chunking.py).
+    is_ref_new = [skip_references and is_reference_chunk(c.heading, c.text) for c in chunks]
+    ref_cache: dict[int, bool] = {}
+
+    def is_ref_db(cids) -> None:
+        need = [c for c in cids if c not in ref_cache]
+        if need:
+            marks = ",".join("?" * len(need))
+            for r in conn.execute(f"SELECT id, heading, text FROM chunks WHERE id IN ({marks})", need):
+                ref_cache[r["id"]] = is_reference_chunk(r["heading"], r["text"])
+
     neighbors: list[list[tuple[int, float]]] = []
-    for vec in vectors:
-        hits = store.search(vec, link_top_k + len(old_ids))
+    for vec, ref in zip(vectors, is_ref_new):
+        if ref:
+            neighbors.append([])
+            continue
+        extra = 3 * link_top_k if skip_references else 0  # lay du de con du top-k sau khi loc chunk tham khao
+        hits = store.search(vec, link_top_k + len(old_ids) + extra)
         hits = [(cid, s) for cid, s in hits if cid not in old_set and s >= link_threshold]
+        if skip_references and hits:
+            is_ref_db([cid for cid, _ in hits])
+            hits = [(cid, s) for cid, s in hits if not ref_cache.get(cid, False)]
         neighbors.append(hits[:link_top_k])
 
     # 1b) Canh semantic tu ghi chu KHAC tro vao chunk cu cua ghi chu nay. Chung se bi xoa theo chunk cu
@@ -156,13 +176,20 @@ def _replace_index(conn, store, note, chunks, vectors, link_top_k, link_threshol
     #     (vd B coi X la lang gieng gan nhat, nhung X sau khi sua lai co lang gieng gan hon B).
     if len(vectors) and incoming:
         have = {(src, dst) for src, hits in zip(new_ids, neighbors) for dst, _ in hits}
+        allowed = np.array([not ref for ref in is_ref_new], dtype=bool)
+        if skip_references:
+            is_ref_db([r["src_chunk"] for r in incoming])
         for r in incoming:
             src_chunk = r["src_chunk"]
+            if skip_references and (ref_cache.get(src_chunk, False) or not allowed.any()):
+                continue
             try:
                 v = np.asarray(store.get_vector(src_chunk), dtype="float32").ravel()
             except Exception:  # noqa: BLE001  chunk nguon khong con vector
                 continue
             scores = vectors @ v
+            if skip_references:
+                scores = np.where(allowed, scores, -np.inf)
             j = int(np.argmax(scores))
             score = float(scores[j])
             if score < link_threshold or (new_ids[j], src_chunk) in have:

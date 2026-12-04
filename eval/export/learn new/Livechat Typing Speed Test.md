@@ -1,0 +1,1 @@
+A free, nifty way to test — and improve — your typing speed and accuracy. Hey, you may even learn how to properly type if you've never been taught.

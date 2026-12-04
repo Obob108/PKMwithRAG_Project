@@ -62,6 +62,7 @@ def main() -> None:
         status = index_note(
             conn, stores, embedder, note_id,
             link_top_k=settings.link_top_k, link_threshold=settings.link_threshold,
+            skip_references=settings.link_skip_references,
         )
         n_chunks = conn.execute("SELECT COUNT(*) FROM chunks WHERE note_id = ?", (note_id,)).fetchone()[0]
         n_links = conn.execute("SELECT COUNT(*) FROM links WHERE src_note = ?", (note_id,)).fetchone()[0]

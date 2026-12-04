@@ -61,10 +61,12 @@ class Settings(BaseSettings):
     # Semantic linking (tau phai chinh bang thuc nghiem, xem SPEC.md muc 4)
     link_top_k: int = 5
     link_threshold: float = 0.65
+    link_skip_references: bool = False  # True: bo muc tai lieu tham khao khi tinh lien ket (xem chunking.py)
 
     # Web
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     max_upload_mb: int = 10
+    max_link_pdf_mb: int = 30  # PDF doc tu link (tai ho, khong luu)
     sse_max_seconds: int = 300
 
     # Chat: mac dinh vector thuan (ket qua danh gia: do thi chua chung minh duoc loi ich)

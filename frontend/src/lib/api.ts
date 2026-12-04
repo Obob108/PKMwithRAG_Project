@@ -331,6 +331,13 @@ export class HttpApi implements Api {
     return await res.blob();
   }
   /** PDF gốc, tải bằng fetch có token rồi hiển thị bằng blob URL (iframe không gửi được header). */
+  /** PDF đọc từ link: máy chủ tải hộ (trang gốc chặn nhúng/CORS), không lưu. */
+  async fetchPdfLink(url: string): Promise<Blob> {
+    const res = await this.request("GET", `/api/pdf-proxy?url=${encodeURIComponent(url)}`);
+    if (!res.ok) throw await readError(res);
+    return await res.blob();
+  }
+
   async fetchFile(id: number): Promise<Blob> {
     const res = await this.request("GET", `/api/notes/${id}/file`);
     if (!res.ok) throw await readError(res);

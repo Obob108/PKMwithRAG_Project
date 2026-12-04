@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { ClipboardEvent, DragEvent, KeyboardEvent } from "react";
 import Markdown from "./Markdown.tsx";
+import PdfLinkPane from "./PdfLinkPane.tsx";
 import type { SyncEngine } from "../lib/engine.ts";
 import { resolveConflicts } from "../lib/merge.ts";
-import { fuzzyFilter } from "../lib/text.ts";
+import { fuzzyFilter, maskFrontmatter, normalizePdfUrl, pdfLinkOf, pdfLinkProblem, rawPdfLinkOf, setPdfLink } from "../lib/text.ts";
 import type { Folder, LocalNote } from "../lib/types.ts";
 import type { Mode } from "../lib/ui.ts";
 
@@ -26,6 +27,8 @@ interface Props {
   /** Tải ảnh lên máy chủ, trả về tên cuối cùng để chèn ![[tên]]. Lỗi thì ném (App đã báo cho người dùng). */
   onUploadImage: (file: File, suggestedName: string) => Promise<string>;
   loadImage: (name: string) => Promise<string>;
+  /** Máy chủ tải hộ PDF từ link (không lưu). Không có (bản demo) thì chỉ nhúng trực tiếp / Google Viewer. */
+  loadPdfLink?: (url: string) => Promise<Blob>;
 }
 
 const IMAGE_MIME: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
@@ -53,6 +56,18 @@ export default function EditorPane(p: Props) {
   const lastLocal = useRef(note.content);
   const [text, setText] = useState(note.content);
   const [ac, setAc] = useState<Autocomplete | null>(null);
+  // PDF đọc từ link: chỉ lưu link trong frontmatter (`pdf: ...`), file không lưu trên máy chủ
+  const pdfUrl = pdfLinkOf(text);
+  const rawPdf = pdfUrl ? null : rawPdfLinkOf(text); // có dòng pdf: nhưng link hỏng
+  const [showPdf, setShowPdf] = useState(true);
+  const [linkDraft, setLinkDraft] = useState<string | null>(null); // khác null = đang nhập link
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setShowPdf(true);
+    setLinkDraft(null);
+    setLinkError(null);
+  }, [note.key]);
 
   // Bản sao cục bộ giúp con trỏ không nhảy khi gõ; chỉ nhận nội dung từ ngoài khi nó khác bản vừa gõ.
   useEffect(() => {
@@ -239,6 +254,22 @@ export default function EditorPane(p: Props) {
     titleAtFocus.current = note.title;
   };
 
+  const saveLink = () => {
+    const url = normalizePdfUrl(linkDraft ?? "");
+    if (!url) {
+      setLinkError(pdfLinkProblem(linkDraft ?? ""));
+      return;
+    }
+    commit(setPdfLink(lastLocal.current, url));
+    setLinkDraft(null);
+    setLinkError(null);
+    setShowPdf(true);
+  };
+  const removeLink = () => {
+    if (!confirm("Gỡ link PDF khỏi ghi chú này? Nội dung ghi chú vẫn giữ nguyên.")) return;
+    commit(setPdfLink(lastLocal.current, null));
+  };
+
   const showEdit = p.mode !== "read";
   const showRead = p.mode !== "edit";
 
@@ -266,9 +297,40 @@ export default function EditorPane(p: Props) {
           <button onClick={() => p.onOpenPdf(note.key)} disabled={!note.has_file}
                   title={note.has_file ? "Mở file PDF gốc" : "Không có file PDF gốc"}>📕 PDF gốc</button>
         )}
+        <button className={pdfUrl && showPdf ? "active" : ""}
+                title={pdfUrl ? (showPdf ? "Ẩn khung PDF" : "Hiện khung PDF bên cạnh ghi chú") : "Đọc PDF từ link bên cạnh ghi chú (không lưu file)"}
+                onClick={() => { if (pdfUrl) setShowPdf(!showPdf); else { setLinkDraft(""); setLinkError(null); } }}>
+          🔗 PDF
+        </button>
         <button onClick={download} title="Tải về .md">⬇</button>
         <button className="danger" title="Xóa ghi chú" onClick={() => { if (confirm(`Xóa ghi chú “${note.title}”?`)) p.onDelete(note.key); }}>🗑</button>
       </div>
+
+      {linkDraft !== null && (
+        <div className="banner pdf-link-form">
+          <input className="pdf-link-input" autoFocus type="url" inputMode="url" value={linkDraft}
+                 placeholder="Dán link PDF: https://…/tai-lieu.pdf, arxiv.org/abs/…, link chia sẻ Google Drive…"
+                 onChange={(e) => { setLinkDraft(e.target.value); setLinkError(null); }}
+                 onKeyDown={(e) => { if (e.key === "Enter") saveLink(); if (e.key === "Escape") setLinkDraft(null); }} />
+          <div className="banner-actions">
+            <button className="primary" onClick={saveLink}>Mở bên cạnh</button>
+            <button onClick={() => setLinkDraft(null)}>Hủy</button>
+          </div>
+          <div className="muted small" style={{ flexBasis: "100%" }}>
+            {linkError ?? "Chỉ link được lưu trong ghi chú (dòng pdf: ở đầu). File PDF không tải về máy chủ. Muốn lưu file thì dùng “Tải lên”."}
+          </div>
+        </div>
+      )}
+
+      {rawPdf && linkDraft === null && (
+        <div className="banner warn">
+          <div>⚠ Link PDF trong ghi chú không dùng được: {pdfLinkProblem(rawPdf)}</div>
+          <div className="banner-actions">
+            <button onClick={() => { setLinkDraft(rawPdf); setLinkError(null); }}>Sửa link</button>
+            <button onClick={() => commit(setPdfLink(lastLocal.current, null))}>Gỡ</button>
+          </div>
+        </div>
+      )}
 
       {note.has_conflict && (
         <div className="banner warn">
@@ -299,31 +361,37 @@ export default function EditorPane(p: Props) {
         </div>
       )}
 
-      <div className={"editor-body " + p.mode}>
-        {showEdit && (
-          <div className="edit-wrap">
-            <textarea ref={taRef} className="editor" value={text} spellCheck={false} style={{ fontSize: p.fontSize }}
-                      placeholder="Bắt đầu viết… Dùng [[ để liên kết tới ghi chú khác, #thẻ để gắn thẻ, $công thức$, dán ảnh bằng Ctrl+V."
-                      onChange={(e) => { commit(e.target.value); refreshAc(e.target.value, e.target.selectionStart); }}
-                      onKeyDown={onKeyDown}
-                      onPaste={onPaste} onDrop={onDropFiles}
-                      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
-                      onClick={(e) => refreshAc(e.currentTarget.value, e.currentTarget.selectionStart)}
-                      onBlur={() => setTimeout(() => setAc(null), 150)} />
-            {ac && (
-              <ul className="ac-list" role="listbox">
-                {ac.items.map((t, i) => (
-                  <li key={t} role="option" aria-selected={i === ac.index} className={i === ac.index ? "active" : ""}
-                      onMouseDown={(e) => { e.preventDefault(); accept(t); }}>{t}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-        {showRead && (
-          <div className="read-pane" ref={readRef} style={{ fontSize: p.fontSize }}>
-            <Markdown text={text} exists={p.exists} onWikiLink={p.onOpenTitle} onTag={p.onTag} loadImage={p.loadImage} />
-          </div>
+      <div className={"note-work" + (pdfUrl && showPdf ? " with-pdf" : "")}>
+        <div className={"editor-body " + p.mode}>
+          {showEdit && (
+            <div className="edit-wrap">
+              <textarea ref={taRef} className="editor" value={text} spellCheck={false} style={{ fontSize: p.fontSize }}
+                        placeholder="Bắt đầu viết… Dùng [[ để liên kết tới ghi chú khác, #thẻ để gắn thẻ, $công thức$, dán ảnh bằng Ctrl+V."
+                        onChange={(e) => { commit(e.target.value); refreshAc(e.target.value, e.target.selectionStart); }}
+                        onKeyDown={onKeyDown}
+                        onPaste={onPaste} onDrop={onDropFiles}
+                        onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
+                        onClick={(e) => refreshAc(e.currentTarget.value, e.currentTarget.selectionStart)}
+                        onBlur={() => setTimeout(() => setAc(null), 150)} />
+              {ac && (
+                <ul className="ac-list" role="listbox">
+                  {ac.items.map((t, i) => (
+                    <li key={t} role="option" aria-selected={i === ac.index} className={i === ac.index ? "active" : ""}
+                        onMouseDown={(e) => { e.preventDefault(); accept(t); }}>{t}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {showRead && (
+            <div className="read-pane" ref={readRef} style={{ fontSize: p.fontSize }}>
+              <Markdown text={maskFrontmatter(text)} exists={p.exists} onWikiLink={p.onOpenTitle} onTag={p.onTag} loadImage={p.loadImage} />
+            </div>
+          )}
+        </div>
+        {pdfUrl && showPdf && (
+          <PdfLinkPane url={pdfUrl} loadViaServer={p.loadPdfLink} onHide={() => setShowPdf(false)} onRemoveLink={removeLink}
+                       onChangeLink={() => { setLinkDraft(pdfUrl); setLinkError(null); }} />
         )}
       </div>
     </div>

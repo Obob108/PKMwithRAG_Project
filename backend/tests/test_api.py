@@ -458,3 +458,21 @@ def test_chat_is_rate_limited_per_user(client):
     assert client.post("/api/chat", json={"question": "hoi"}, headers=h).status_code == 429
     # nguoi khac khong bi anh huong
     assert client.post("/api/chat", json={"question": "hoi"}, headers=login(client, "bob")).status_code == 200
+
+
+def test_resume_unfinished_reindexes_stuck_notes(client):
+    """Server tat giua chung (uvicorn --reload) de ghi chu ket o pending/indexing: khoi dong lai phai chay lai."""
+    from app.main import resume_unfinished
+    h = login(client)
+    a = make_note(client, h, "Ket pending", A)
+    b = make_note(client, h, "Ket indexing", B)
+    c = make_note(client, h, "Loi that", A)
+    app = client.app
+    with app.state.db.connection() as conn:
+        conn.execute("UPDATE notes SET status = 'pending' WHERE id = ?", (a["id"],))
+        conn.execute("UPDATE notes SET status = 'indexing' WHERE id = ?", (b["id"],))
+        conn.execute("UPDATE notes SET status = 'failed', error = 'x' WHERE id = ?", (c["id"],))
+        conn.commit()
+    assert resume_unfinished(app) == 2  # test khong co hang doi: chay ngay
+    st = {n["title"]: n["status"] for n in client.get("/api/notes", headers=h).json()}
+    assert st == {"Ket pending": "ready", "Ket indexing": "ready", "Loi that": "failed"}

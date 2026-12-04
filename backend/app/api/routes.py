@@ -6,6 +6,7 @@ import re
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import (APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, Query, Request,
                      Response, UploadFile)
@@ -21,6 +22,7 @@ from ..core.security import create_token, hash_password, verify_password
 from ..services import attachments as att_svc
 from ..services import notes as notes_svc
 from ..services import password_reset as reset_svc
+from ..services import pdf_proxy
 from ..services.mailer import reset_email
 from ..services.indexer import delete_note as delete_note_index
 from ..services.indexer import index_note
@@ -103,7 +105,7 @@ def run_index(app, user_id: int, note_id: int) -> None:
         # Xep hang trong tien trinh TRUOC, roi moi muon ket noi (xem services/locks.py)
         with user_lock(app, user_id), app.state.db.connection() as conn, pg_user_lock(conn, user_id):
             index_note(conn, app.state.stores, app.state.embedder, note_id,
-                       link_top_k=s.link_top_k, link_threshold=s.link_threshold)
+                       link_top_k=s.link_top_k, link_threshold=s.link_threshold, skip_references=s.link_skip_references)
     except ValueError:
         pass  # ghi chu da bi xoa truoc khi kip lap chi muc
     except Exception:  # noqa: BLE001
@@ -373,6 +375,30 @@ def get_note_file(note_id: int, request: Request, user: dict = Depends(current_u
         raise HTTPException(status_code=404, detail="Ghi chú này không có file gốc")
     path, name = found
     return FileResponse(path, media_type="application/pdf", filename=name, content_disposition_type="inline")
+
+
+@router.get("/pdf-proxy")
+def get_pdf_from_link(request: Request, url: str = Query(..., min_length=8, max_length=2000),
+                      user: dict = Depends(current_user_brief)):
+    """PDF doc tu link: may chu tai ho (trang goc chan nhung iframe / bat tai xuong / CORS), giu trong bo nho va tra
+    thang ve; KHONG luu file. Dung current_user_brief de khong giu ket noi CSDL suot luc tai (toi da ~20 giay)."""
+    st = request.app.state
+    limiter = getattr(st, "pdf_limiter", None)
+    if limiter is not None:
+        key = str(user["id"])
+        if limiter.blocked(key):
+            raise HTTPException(status_code=429, detail="Bạn mở PDF quá nhanh, đợi một chút rồi thử lại nhé.")
+        limiter.hit(key)
+    fetch = getattr(st, "pdf_fetch", None) or pdf_proxy.fetch_pdf
+    try:
+        data, name = fetch(url, max_bytes=st.settings.max_link_pdf_mb * 1024 * 1024)
+    except pdf_proxy.ProxyError as e:
+        raise HTTPException(status_code=e.status, detail=e.detail)
+    return Response(content=data, media_type="application/pdf", headers={
+        "Content-Disposition": f"inline; filename*=UTF-8''{quote(name)}",
+        "Cache-Control": "no-store",  # khong luu: ca o may chu lan bo nho dem trinh duyet / proxy trung gian
+        "X-Content-Type-Options": "nosniff",
+    })
 
 
 @router.get("/notes/{note_id}")

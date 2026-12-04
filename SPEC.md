@@ -109,6 +109,16 @@ Bố cục kiểu Obsidian desktop, co lại thành ngăn kéo trên điện tho
   · Rê chuột → nút và láng giềng sáng; bấm một lần → bảng xem trước (thư mục + đổi thư mục, thẻ, đoạn đầu nội dung, danh sách
     láng giềng kèm loại liên kết, ✓ và % giống nhau); bấm đúp hoặc “Mở ghi chú” → mở; ghi chú từ PDF có nút “Mở PDF”.
   · Graph cục bộ: chỉ lân cận của ghi chú đang chọn/đang mở, độ sâu 1–3 bước.
+- PDF đọc từ link (2/12): nút "🔗 PDF" trên thanh ghi chú hoặc lệnh "Ghi chú mới đọc PDF từ link" (bảng lệnh, hộp thoại Tải lên).
+  CHỈ LƯU LINK trong frontmatter của ghi chú (`pdf: https://...`), file KHÔNG đi qua và KHÔNG lưu trên máy chủ (khác với PDF
+  tải lên: lưu file gốc + trích văn bản + lập chỉ mục). Nằm trong frontmatter nên đồng bộ/ngoại tuyến/gộp như nội dung, và
+  backend bỏ frontmatter khi embedding nên link không ảnh hưởng liên kết ngữ nghĩa. Máy tính: ghi chú trái, PDF phải; điện
+  thoại: PDF trên, ghi chú dưới. Ba cách hiển thị: "Qua máy chủ" (mặc định trên máy tính: GET /api/pdf-proxy?url=, máy chủ tải hộ
+  TRONG BỘ NHỚ rồi trả về, Cache-Control: no-store, không ghi đĩa; cần vì nhiều trang gửi X-Frame-Options nên trình duyệt chặn
+  nhúng thẳng; chống SSRF: chỉ http/https cổng 80/443, mọi IP phải công cộng, kiểm tra lại ở mỗi lần chuyển hướng, tối đa 30 MB,
+  nội dung phải bắt đầu bằng %PDF, 30 lần/5 phút/tài khoản), "Trực tiếp" (iframe link gốc) và Google Docs Viewer (mặc định trên
+  điện thoại vì trình duyệt điện thoại không hiện PDF trong khung). Chế độ xem ẩn khối frontmatter (giữ số dòng); link Google Drive đổi sang /preview, arxiv /abs → /pdf, Dropbox dl=0 → raw=1. Hạn chế: nội dung PDF
+  từ link KHÔNG được hỏi đáp RAG (không lưu, không lập chỉ mục), chỉ ghi chú của người dùng được lập chỉ mục; khe DNS rebinding của proxy chưa bịt (đủ cho ~10 người dùng).
 - Phím tắt: Ctrl+N mới, Ctrl+O mở nhanh, Ctrl+P bảng lệnh, Ctrl+G graph, Ctrl+E soạn/xem, Ctrl+, cài đặt.
 - Offline-first: SyncEngine ghi vào IndexedDB ngay, đẩy lên máy chủ có debounce kèm base_version, nhận sự kiện qua SSE (mục 12).
   Service worker chỉ lưu vỏ ứng dụng, không chặn /api.
@@ -227,3 +237,25 @@ Ghi chú thiết kế:
   frontend hỏi trạng thái lập chỉ mục bằng MỘT request mỗi 4 giây (trước: mỗi ghi chú một request mỗi 3 giây).
   Thông báo tải lên tổng kết số file lỗi và lý do.
 - Đăng nhập không phân biệt hoa/thường; /chat giới hạn 20 câu / 5 phút / tài khoản.
+
+## 16. Sửa lỗi 2/12
+- Ghi chú kẹt ở `pending`/`indexing` sau khi tắt / khởi động lại server (uvicorn --reload khởi động lại mỗi lần lưu file
+  code; hàng đợi lập chỉ mục bị hủy bằng cancel_futures). Lúc khởi động, `resume_unfinished` đưa các ghi chú này vào lại
+  hàng đợi. Ghi chú `failed` không tự chạy lại (có lỗi thật, xem cột error / trang admin).
+
+## 16b. Bỏ mục tài liệu tham khảo khi tính liên kết (2/12, công tắc LINK_SKIP_REFERENCES, mặc định TẮT)
+- Quan sát (mẫu 60 cặp CHƯA gán nhãn, kho 100 ghi chú): nhiều cặp được nối chủ yếu nhờ hai DANH SÁCH TRÍCH DẪN (APA),
+  vốn trông giống nhau với BGE-m3 dù hai ghi chú khác chủ đề.
+- Bật LINK_SKIP_REFERENCES=true: chunk thuộc mục "Tài liệu tham khảo"/"References"... (theo tiêu đề mục, hoặc ≥60% dòng
+  là trích dẫn "Tác giả (năm)") không tạo cạnh và không làm đích của cạnh. Chunk đó VẪN được lập chỉ mục cho hỏi đáp RAG.
+- Đổi công tắc phải chạy `python scripts/reindex.py --user <tên>` để tính lại liên kết. Đánh giá: gán nhãn mẫu ở trạng
+  thái TẮT (mốc), bật + reindex, lấy MẪU MỚI, gán nhãn lần hai; báo cáo cả hai.
+
+## 17. Nguyên tắc đánh giá (bắt buộc)
+- KHÔNG bịa hay ước lượng số liệu. Mọi con số trong báo cáo phải đến từ một lần chạy thật (script + file kết quả
+  trong eval/) hoặc nhãn/điểm do NGƯỜI THỰC HIỆN tự chấm. AI không gán nhãn, không chấm thay.
+- Bộ câu hỏi do AI soạn là BẢN NHÁP: người thực hiện kiểm tra từng câu và gold_notes; báo cáo ghi rõ điều này.
+- Chỉnh tham số chỉ trên tập dev; chốt cấu hình rồi chạy tập test ĐÚNG MỘT LẦN, không chạy lại khi kết quả xấu.
+- Kết quả âm / không có ý nghĩa thống kê vẫn báo cáo nguyên văn, kèm phân tích nguyên nhân và hạn chế
+  (mẫu nhỏ, một người gán nhãn, khoảng tin cậy).
+- Thử nghiệm người dùng: số người thật, phiếu thật; không thêm, không sửa câu trả lời.

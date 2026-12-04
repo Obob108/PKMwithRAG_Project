@@ -19,7 +19,9 @@ import { SyncEngine } from "./lib/engine.ts";
 import { deleteIdbStore, openIdbStore } from "./lib/idb.ts";
 import { startLive } from "./lib/live.ts";
 import type { LiveState } from "./lib/live.ts";
-import { buildLinkIndex, extractOutline, extractTags, fold, fuzzyFilter, wordCount } from "./lib/text.ts";
+import {
+  buildLinkIndex, extractOutline, extractTags, fold, fuzzyFilter, normalizePdfUrl, pdfLinkProblem, pdfTitleFromUrl, setPdfLink, wordCount,
+} from "./lib/text.ts";
 import { ApiError, NetworkError } from "./lib/types.ts";
 import type { Folder, LocalNote } from "./lib/types.ts";
 import { applyTheme, loadUi, saveUi } from "./lib/ui.ts";
@@ -177,7 +179,7 @@ function Boot({ session, onLogout }: { session: Session; onLogout: (reason?: Log
 
 // ================================================================== không gian làm việc
 type Tab = { id: string; kind: "note" | "pdf" | "graph"; key?: string };
-type Dialog = null | "switcher" | "palette" | "settings" | "upload";
+type Dialog = null | "switcher" | "palette" | "settings" | "upload" | "pdflink";
 
 function uniqueTitle(notes: LocalNote[], base: string): string {
   const taken = new Set(notes.map((n) => fold(n.title)));
@@ -316,6 +318,7 @@ function Workspace({ session, onLogout, live, demo }: {
     }
     return pr;
   }, [api]);
+  const loadPdfLink = useCallback((url: string) => api.fetchPdfLink(url), [api]);
   const uploadImage = useCallback(async (file: File, suggestedName: string): Promise<string> => {
     try {
       const r = await api.uploadAttachment(file, suggestedName);
@@ -480,6 +483,7 @@ function Workspace({ session, onLogout, live, demo }: {
     { name: "Chuyển chế độ chỉnh sửa / xem", hint: "Ctrl+E", run: toggleMode },
     { name: "Chế độ chia đôi (soạn + xem)", hint: "", run: () => setUi({ mode: "split" }) },
     { name: "Tải lên file .md / .pdf", hint: "", run: () => requestUpload() },
+    { name: "Ghi chú mới đọc PDF từ link (không lưu file)", hint: "", run: () => setDialog("pdflink") },
     { name: "Hỏi đáp trên ghi chú", hint: "", run: openChat },
     { name: "Bật/tắt thanh bên trái", hint: "", run: () => setUi({ leftOpen: !ui.leftOpen }) },
     { name: "Bật/tắt thanh bên phải", hint: "", run: () => setUi({ rightOpen: !ui.rightOpen }) },
@@ -639,6 +643,7 @@ function Workspace({ session, onLogout, live, demo }: {
                       onTag={(tag) => { setTagFilter(tag); setUi({ leftOpen: true, leftTab: "files" }); }}
                       folders={folders} onMove={moveNote}
                       onUploadImage={uploadImage} loadImage={loadImage}
+                      loadPdfLink={demo ? undefined : loadPdfLink}
                       jump={shown ? jump : null}
                     />
                   )}
@@ -683,6 +688,10 @@ function Workspace({ session, onLogout, live, demo }: {
               </select>
             </label>
             <div className="muted small">Bạn cũng có thể kéo file từ máy tính thả thẳng vào một thư mục ở thanh Tệp.</div>
+            <div className="muted small">
+              Chỉ muốn đọc PDF trên mạng mà không lưu file?{" "}
+              <button className="link-like" onClick={() => setDialog("pdflink")}>🔗 Mở PDF từ link</button>
+            </div>
             <div className="modal-actions">
               <button onClick={() => setDialog(null)}>Hủy</button>
               <button className="primary" onClick={() => { uploadFolder.current = uploadChoice; setDialog(null); fileInput.current?.click(); }}>
@@ -691,6 +700,13 @@ function Workspace({ session, onLogout, live, demo }: {
             </div>
           </div>
         </Modal>
+      )}
+      {dialog === "pdflink" && (
+        <PdfLinkDialog onClose={() => setDialog(null)}
+                       onCreate={(url) => {
+                         setDialog(null);
+                         newNote(pdfTitleFromUrl(url), setPdfLink("", url), active?.kind === "note" ? activeNote?.folder_id ?? null : null);
+                       }} />
       )}
       {dialog === "palette" && (
         <Modal onClose={() => setDialog(null)}>
@@ -735,6 +751,34 @@ function Workspace({ session, onLogout, live, demo }: {
 }
 
 // ================================================================== hộp thoại
+function PdfLinkDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (url: string) => void }) {
+  const [v, setV] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const go = () => {
+    const url = normalizePdfUrl(v);
+    if (url) onCreate(url);
+    else setErr(pdfLinkProblem(v));
+  };
+  return (
+    <Modal onClose={onClose}>
+      <h3>Ghi chú mới đọc PDF từ link</h3>
+      <div className="settings">
+        <input className="search-input" autoFocus type="url" inputMode="url" value={v}
+               placeholder="https://…/tai-lieu.pdf, arxiv.org/abs/…, link chia sẻ Google Drive…"
+               onChange={(e) => { setV(e.target.value); setErr(null); }}
+               onKeyDown={(e) => { if (e.key === "Enter") go(); }} />
+        <div className={err ? "small" : "muted small"} style={err ? { color: "var(--danger)" } : undefined}>
+          {err ?? "Ghi chú mở ra với PDF bên cạnh. Chỉ link được lưu, file PDF không lưu trên máy chủ. Muốn lưu file thì dùng “Tải lên”."}
+        </div>
+        <div className="modal-actions">
+          <button onClick={onClose}>Hủy</button>
+          <button className="primary" onClick={go}>Tạo ghi chú</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function Modal({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>

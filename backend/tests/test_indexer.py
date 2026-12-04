@@ -155,3 +155,39 @@ def test_reindex_does_not_relink_when_no_longer_similar_and_keeps_rejection():
     upsert_note(conn, 1, "A", "pho bo hanh tay que")  # khong con giong B
     index_note(conn, stores, emb, a, link_top_k=1, link_threshold=0.4)
     assert _count(conn, "SELECT COUNT(*) FROM links WHERE type = 'semantic' AND src_note = ? AND dst_note = ?", b, a) == 0
+
+
+REFS = ("## Tài liệu tham khảo\n- Smith, J. (2010). Learning and memory. *Journal of Psychology*, 12(3), 1–10.\n"
+        "- Brown, K., & Lee, M. (2015). Memory research. *Psychological Review*, 45(2), 20–30.\n"
+        "- Nguyen, A. (2019). Studies of learning. *Science*, 300, 5–9.\n")
+TOPIC_X = "# Nau an\nCach nau pho bo voi hanh tay va que, ham xuong bo nhieu gio cho nuoc dung trong."
+TOPIC_Y = "# Thien van\nSao chổi quay quanh mat troi theo quy dao elip rat dai, duoi sao choi huong ra xa mat troi."
+
+
+def _index_pair(skip):
+    conn, stores, emb = _setup()
+    a = upsert_note(conn, 1, "A", TOPIC_X + "\n\n" + REFS)
+    b = upsert_note(conn, 1, "B", TOPIC_Y + "\n\n" + REFS.replace("Smith, J. (2010)", "Tran, B. (2012)"))
+    for nid in (a, b):
+        index_note(conn, stores, emb, nid, link_threshold=0.5, skip_references=skip)
+    return conn, a, b
+
+
+def test_reference_lists_link_unrelated_notes_unless_skipped():
+    """Hai ghi chu khac chu de chi giong nhau o danh sach tai lieu tham khao: mac dinh van bi noi (diem yeu da
+    biet); bat skip_references thi khong con canh. Chunk tham khao van duoc lap chi muc (cho hoi dap)."""
+    conn, a, b = _index_pair(skip=False)
+    assert _count(conn, "SELECT COUNT(*) FROM links WHERE type = 'semantic'") >= 1
+    conn, a, b = _index_pair(skip=True)
+    assert _count(conn, "SELECT COUNT(*) FROM links WHERE type = 'semantic'") == 0
+    assert _count(conn, "SELECT COUNT(*) FROM chunks WHERE heading LIKE '%Tài liệu tham khảo%'") == 2
+
+
+def test_skip_references_keeps_real_content_links():
+    conn, stores, emb = _setup()
+    a = upsert_note(conn, 1, "A", "# Muc\n" + RAG_A + "\n\n" + REFS)
+    b = upsert_note(conn, 1, "B", "# Muc\n" + RAG_B)
+    for nid in (a, b):
+        index_note(conn, stores, emb, nid, link_threshold=0.5, skip_references=True)
+    links = conn.execute("SELECT src_note, dst_note FROM links WHERE type = 'semantic'").fetchall()
+    assert [(r["src_note"], r["dst_note"]) for r in links] == [(b, a)]

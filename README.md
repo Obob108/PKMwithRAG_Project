@@ -59,6 +59,24 @@ python scripts/sample_links.py --user alice --n 60 --out ../eval/link_sample.csv
 Nhãn ✓ / ✗ bấm trong panel "Liên kết" của ứng dụng cũng là dữ liệu đánh giá: `python scripts/link_precision.py --user alice --out ../eval/link_decisions.csv`
 in precision của gợi ý theo từng ngưỡng τ (chỉ đo được τ ≥ `link_threshold` lúc lập chỉ mục, và theo cặp ghi chú chứ không theo cặp chunk).
 
+## Đánh giá gợi ý liên kết (đóng góp 1)
+Lấy mẫu ngẫu nhiên, chia tầng theo điểm, từ chính các gợi ý hệ thống đã đưa ra (theo cặp ghi chú), rồi gán nhãn tay:
+```
+python scripts/sample_suggestions.py sample --user <tên> --n 60 --out ../eval/suggestion_sample.csv
+# mở CSV, điền cột label: 1 = thật sự liên quan, 0 = không
+python scripts/sample_suggestions.py score --file ../eval/suggestion_sample.csv
+```
+In precision chung (khoảng tin cậy Wilson 95%), precision theo từng tầng điểm và theo ngưỡng τ, và tỉ lệ cùng thư mục.
+
+## Chấm chất lượng câu trả lời RAG
+```
+python scripts/answer_eval.py run --user <tên> --questions ../eval/questions.jsonl --part test --n 20 --oos ../eval/out_of_scope.txt
+# mở eval/answers.csv, chấm: dung 0-2, du 0-2, bam_nguon 0/1, tu_choi 0/1 (câu ngoài phạm vi)
+python scripts/answer_eval.py score --file ../eval/answers.csv
+```
+Xuất ghi chú của một tài khoản ra .md (để soạn bộ câu hỏi): `python scripts/export_notes.py --user <tên> --out ../eval/export`.
+Bộ câu hỏi có thể ghi rõ `"part": "dev"` / `"test"` cho từng câu (vd 20 dev + 40 test); không ghi thì chia xen kẽ.
+
 ## Đánh giá truy hồi
 Tạo `eval/questions.jsonl` (xem `eval/questions.example.jsonl`), rồi:
 ```

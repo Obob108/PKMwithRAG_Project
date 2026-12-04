@@ -36,6 +36,7 @@ class Question:
     gold_notes: tuple  # chuan hoa thanh tuple cac nhom thay the: (("A",), ("B", "B_pdf"))
     type: str = "direct"
     lang: str = ""
+    part: str = ""  # "dev" | "test" | "" (de trong = chia xen ke theo vi tri)
 
     def __post_init__(self):
         object.__setattr__(self, "gold_notes", _normalize(self.gold_notes))
@@ -63,7 +64,8 @@ def load_questions(path: str | Path) -> list[Question]:
             if not isinstance(gold, list):
                 raise ValueError("gold_notes phai la danh sach")
             questions.append(
-                Question(str(d["id"]), d["question"], tuple(gold), d.get("type", "direct"), d.get("lang", ""))
+                Question(str(d["id"]), d["question"], tuple(gold), d.get("type", "direct"), d.get("lang", ""),
+                         d.get("part", ""))
             )
         except (KeyError, ValueError, json.JSONDecodeError) as exc:
             raise ValueError(f"{path}, dong {lineno}: {exc!r}") from exc
@@ -174,6 +176,8 @@ def split_questions(questions: list[Question], part: str) -> list[Question]:
         return list(questions)
     if part not in ("dev", "test"):
         raise ValueError("part phai la all, dev hoac test")
+    if any(q.part for q in questions):  # bo cau hoi ghi ro tap (vd 20 dev + 40 test): theo truong "part"
+        return [q for q in questions if q.part == part]
     want = 0 if part == "dev" else 1
     return [q for i, q in enumerate(questions, 1) if i % 2 == want]
 

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildLinkIndex, extractOutline, extractTags, extractWikiLinks, fold, fuzzyFilter, fuzzyScore, highlightParts, searchNotes,
-  sharedTerms, wordCount,
+  sharedTerms, wordCount, normalizePdfUrl, pdfLinkOf, pdfTitleFromUrl, setPdfLink, parseFrontmatter, maskFrontmatter, pdfLinkProblem, driveDownloadUrl, rawPdfLinkOf,
 } from "../src/lib/text.ts";
 
 test("fold removes Vietnamese diacritics", () => {
@@ -80,4 +80,71 @@ test("frontmatter: title and tags (inline list, comma list, YAML list) are read;
   assert.deepEqual(parseFrontmatter("---\ntags:\n  - a\n  - \"b c\"\nauthor: x\n---\nbody")!.tags, ["a", "b-c"]);
   assert.deepEqual(parseFrontmatter("---\ntags: a, #b\n---\n")!.tags, ["a", "b"]);
   assert.equal(parseFrontmatter("# A\n\n---\n\nB"), null); // đường kẻ ngang giữa bài không phải frontmatter
+});
+
+// ---------------------------------------------------------------- PDF đọc từ link
+
+test("normalizePdfUrl: only http(s), share links become viewable", () => {
+  assert.equal(normalizePdfUrl("javascript:alert(1)"), null);
+  assert.equal(normalizePdfUrl("file:///C:/a.pdf"), null);
+  assert.equal(normalizePdfUrl("  "), null);
+  assert.equal(normalizePdfUrl("arxiv.org/pdf/1706.03762"), "https://arxiv.org/pdf/1706.03762");
+  assert.equal(normalizePdfUrl("https://arxiv.org/abs/1706.03762v7"), "https://arxiv.org/pdf/1706.03762v7");
+  assert.equal(normalizePdfUrl("https://drive.google.com/file/d/AbC_123-xyz/view?usp=sharing"), "https://drive.google.com/file/d/AbC_123-xyz/preview");
+  assert.equal(normalizePdfUrl("https://www.dropbox.com/s/x/a.pdf?dl=0"), "https://www.dropbox.com/s/x/a.pdf?raw=1");
+});
+
+test("setPdfLink adds, replaces and removes the link, keeping other frontmatter", () => {
+  const url = "https://example.com/paper.pdf";
+  const added = setPdfLink("Nội dung", url);
+  assert.equal(added, `---\npdf: ${url}\n---\nNội dung`);
+  assert.equal(pdfLinkOf(added), url);
+  const withFm = "---\ntitle: Bài báo\ntags: [rag]\n---\n# A";
+  const a2 = setPdfLink(withFm, url);
+  assert.equal(pdfLinkOf(a2), url);
+  assert.equal(parseFrontmatter(a2)?.title, "Bài báo");
+  assert.deepEqual(parseFrontmatter(a2)?.tags, ["rag"]);
+  const replaced = setPdfLink(a2, "https://example.com/b.pdf");
+  assert.equal(pdfLinkOf(replaced), "https://example.com/b.pdf");
+  assert.equal(setPdfLink(a2, null), withFm);
+  assert.equal(setPdfLink(added, null), "Nội dung"); // frontmatter rỗng thì bỏ cả khối
+  assert.equal(setPdfLink("Không có link", null), "Không có link");
+});
+
+test("pdfLinkOf ignores invalid links and notes without frontmatter", () => {
+  assert.equal(pdfLinkOf("pdf: https://x.com/a.pdf"), null); // không nằm trong frontmatter
+  assert.equal(pdfLinkOf("---\npdf: javascript:alert(1)\n---\n"), null);
+  assert.equal(pdfLinkOf("---\npdf: \"https://x.com/a.pdf\"\n---\n"), "https://x.com/a.pdf");
+});
+
+test("pdfTitleFromUrl uses the file name", () => {
+  assert.equal(pdfTitleFromUrl("https://x.com/docs/Attention_Is_All.pdf"), "Ghi chú – Attention Is All");
+  assert.equal(pdfTitleFromUrl("https://drive.google.com/file/d/abc/preview"), "Ghi chú PDF (Google Drive)");
+});
+
+test("maskFrontmatter hides the block but keeps line numbers", () => {
+  const t = "---\npdf: https://x.com/a.pdf\ntitle: A\n---\n# H\nbody";
+  const m = maskFrontmatter(t);
+  assert.equal(m, "\n\n\n\n# H\nbody");
+  assert.equal(m.split("\n").indexOf("# H"), t.split("\n").indexOf("# H"));
+  assert.equal(maskFrontmatter("no fm"), "no fm");
+});
+
+test("Google Drive links: every file form, keep resourcekey, reject folders", () => {
+  const id = "1AbCdEfGhIjKlMnOp_q-r";
+  const prev = `https://drive.google.com/file/d/${id}/preview`;
+  for (const l of [
+    `https://drive.google.com/file/d/${id}/view?usp=drive_link`,
+    `https://drive.google.com/file/u/0/d/${id}/view`,
+    `https://drive.google.com/open?id=${id}`,
+    `https://drive.google.com/uc?id=${id}&export=download`,
+    `https://docs.google.com/file/d/${id}/edit`,
+  ]) assert.equal(normalizePdfUrl(l), prev, l);
+  assert.equal(normalizePdfUrl(`https://drive.google.com/file/d/${id}/view?resourcekey=0-xy`), `${prev}?resourcekey=0-xy`);
+  assert.equal(normalizePdfUrl("https://drive.google.com/drive/folders/1AbCdEfGhIjKl"), null);
+  assert.match(pdfLinkProblem("https://drive.google.com/drive/u/0/folders/1AbCdEfGhIjKl") ?? "", /THƯ MỤC/);
+  assert.equal(pdfLinkProblem(`https://drive.google.com/file/d/${id}/view`), null);
+  assert.equal(driveDownloadUrl(prev), `https://drive.google.com/uc?export=download&id=${id}`);
+  assert.equal(driveDownloadUrl("https://example.com/a.pdf"), null);
+  assert.equal(rawPdfLinkOf("---\npdf: https://drive.google.com/drive/folders/x\n---\n"), "https://drive.google.com/drive/folders/x");
 });

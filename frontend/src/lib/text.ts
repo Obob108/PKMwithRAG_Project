@@ -81,6 +81,144 @@ export function stripFrontmatter(text: string): string {
   return fm ? text.slice(fm.end) : text;
 }
 
+// ---------------------------------------------------------------- PDF đọc từ link (không lưu file)
+// Ghi chú chỉ lưu ĐƯỜNG LINK trong frontmatter (`pdf: https://...`), không tải file PDF về máy chủ. Nằm trong frontmatter
+// nên đồng bộ / ngoại tuyến / gộp ba chiều như nội dung thường, và backend bỏ frontmatter khi embedding (link không làm
+// nhiễu liên kết ngữ nghĩa).
+const PDF_KEY_RE = /^(pdf|pdf_url|pdf-url)\s*:\s*(.*)$/i;
+
+/** Chuẩn hóa link người dùng dán vào; trả null nếu không phải http(s). Đổi một số link chia sẻ sang dạng xem được. */
+export function normalizePdfUrl(input: string): string | null {
+  let s = input.trim().replace(/^<|>$/g, "");
+  if (!s) return null;
+  if (!/^https?:\/\//i.test(s)) {
+    if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(s)) s = "https://" + s; // "arxiv.org/pdf/..." thiếu https://
+    else return null;
+  }
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  const host = u.hostname.toLowerCase();
+  // Google Drive (mọi dạng link file) → /file/d/<id>/preview, giữ resourcekey (file chia sẻ cũ cần nó).
+  // Link THƯ MỤC / link Drive không nhận ra được thì từ chối (nhúng vào sẽ ra lỗi 400 của Google).
+  if (host === "drive.google.com" || host === "docs.google.com") {
+    const id = driveFileId(u);
+    if (!id) return null;
+    const rk = u.searchParams.get("resourcekey");
+    return `https://drive.google.com/file/d/${id}/preview${rk ? `?resourcekey=${encodeURIComponent(rk)}` : ""}`;
+  }
+  // arXiv: trang tóm tắt /abs/<id> → file /pdf/<id>
+  const arx = /^\/abs\/(.+)$/.exec(u.pathname);
+  if ((host === "arxiv.org" || host === "www.arxiv.org") && arx) return `https://arxiv.org/pdf/${arx[1]}`;
+  // Dropbox: dl=0 mở trang của Dropbox → raw=1 trả thẳng file
+  if (host.endsWith("dropbox.com") && u.searchParams.has("dl")) {
+    u.searchParams.delete("dl");
+    u.searchParams.set("raw", "1");
+  }
+  return u.toString();
+}
+
+const DRIVE_ID = /^[\w-]{10,}$/;
+
+/** id file Google Drive trong các dạng: /file/d/<id>/…, /file/u/0/d/<id>/…, open?id=, uc?id=, docs.google.com/file/d/<id>. */
+export function driveFileId(u: URL): string | null {
+  const m = /\/file\/(?:u\/\d+\/)?d\/([\w-]+)/.exec(u.pathname);
+  const id = m?.[1] ?? u.searchParams.get("id");
+  return id && DRIVE_ID.test(id) ? id : null;
+}
+
+/** Lý do một link không dùng được (để báo cho người dùng), null nếu link ổn. */
+export function pdfLinkProblem(input: string): string | null {
+  if (normalizePdfUrl(input)) return null;
+  if (/drive\.google\.com\/drive\/(u\/\d+\/)?folders\//.test(input))
+    return "Đây là link THƯ MỤC Google Drive. Hãy mở file PDF trong thư mục, bấm Chia sẻ → Sao chép đường liên kết rồi dán link của file.";
+  if (/(drive|docs)\.google\.com/.test(input))
+    return "Không nhận ra link file Google Drive. Link đúng có dạng https://drive.google.com/file/d/…/view";
+  return "Link không hợp lệ: cần bắt đầu bằng http:// hoặc https://";
+}
+
+/** Link tải thẳng file của Google Drive (cho máy chủ tải hộ), null nếu không phải link Drive. */
+export function driveDownloadUrl(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.hostname !== "drive.google.com") return null;
+    const id = driveFileId(u);
+    if (!id) return null;
+    const rk = u.searchParams.get("resourcekey");
+    return `https://drive.google.com/uc?export=download&id=${id}${rk ? `&resourcekey=${encodeURIComponent(rk)}` : ""}`;
+  } catch {
+    return null;
+  }
+}
+
+/** Link PDF gắn với ghi chú (khóa `pdf:` trong frontmatter), null nếu không có / không hợp lệ. */
+export function pdfLinkOf(text: string): string | null {
+  const m = FRONTMATTER_RE.exec(text);
+  if (!m) return null;
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = PDF_KEY_RE.exec(line);
+    if (kv) return normalizePdfUrl(unquote(kv[2]));
+  }
+  return null;
+}
+
+/** Giá trị thô của khóa `pdf:` (kể cả khi không hợp lệ), để báo lỗi thay vì lặng lẽ không hiện gì. */
+export function rawPdfLinkOf(text: string): string | null {
+  const m = FRONTMATTER_RE.exec(text);
+  if (!m) return null;
+  for (const line of m[1].split(/\r?\n/)) {
+    const kv = PDF_KEY_RE.exec(line);
+    if (kv) return unquote(kv[2]) || null;
+  }
+  return null;
+}
+
+/** Gắn / đổi / gỡ (url = null) link PDF trong frontmatter, giữ nguyên các dòng frontmatter khác. */
+export function setPdfLink(text: string, url: string | null): string {
+  const m = FRONTMATTER_RE.exec(text);
+  const line = url ? `pdf: ${url}` : null;
+  if (!m) return line ? `---\n${line}\n---\n${text.replace(/^﻿/, "")}` : text;
+  const lines = m[1].split(/\r?\n/);
+  const at = lines.findIndex((l) => PDF_KEY_RE.test(l));
+  if (at >= 0) {
+    if (line) lines[at] = line;
+    else lines.splice(at, 1);
+  } else if (line) {
+    lines.push(line);
+  } else {
+    return text;
+  }
+  const rest = text.slice(m[0].length);
+  const body = lines.filter((l, i) => l.trim() || i < lines.length - 1);
+  if (body.every((l) => !l.trim())) return rest; // frontmatter chỉ còn rỗng: bỏ luôn khối
+  return `---\n${body.join("\n")}\n---\n${rest}`;
+}
+
+/** Tên gợi ý cho ghi chú từ link: tên file trong đường dẫn, bỏ đuôi .pdf. */
+export function pdfTitleFromUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.hostname === "drive.google.com") return "Ghi chú PDF (Google Drive)";
+    const last = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() ?? "");
+    const name = last.replace(/\.pdf$/i, "").replace(/[_+]+/g, " ").trim();
+    return name ? `Ghi chú – ${name}` : `Ghi chú PDF – ${u.hostname}`;
+  } catch {
+    return "Ghi chú PDF";
+  }
+}
+
+/** Thay khối frontmatter bằng đúng số dòng trống: chế độ xem không hiện `---`/`pdf: …` nhưng số dòng (Dàn ý,
+ * nhảy tới dòng) giữ nguyên. */
+export function maskFrontmatter(text: string): string {
+  const m = FRONTMATTER_RE.exec(text);
+  if (!m) return text;
+  return "\n".repeat(m[0].split("\n").length - 1) + text.slice(m[0].length);
+}
+
 /** Tiêu đề để HIỂN THỊ: `title:` trong frontmatter nếu có, ngược lại tiêu đề lưu (tên file). */
 export function displayTitle(title: string, content: string): string {
   return parseFrontmatter(content)?.title || title;

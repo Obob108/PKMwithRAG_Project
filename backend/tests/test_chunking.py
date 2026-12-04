@@ -65,3 +65,14 @@ def test_frontmatter_is_not_embedded_but_title_is_kept():
     # khong co frontmatter, hoac '---' giua bai (duong ke ngang): giu nguyen
     assert strip_frontmatter("# A\n\n---\n\nB") == "# A\n\n---\n\nB"
     assert strip_frontmatter("﻿---\ntags: [x]\n---\nBody") == "Body"
+
+
+def test_is_reference_chunk_by_heading_or_citation_lines():
+    from app.services.chunking import is_reference_chunk
+    assert is_reference_chunk("Bài A > 10. Tài liệu tham khảo", "bất kỳ")
+    assert is_reference_chunk("Note > References", "")
+    assert is_reference_chunk("Note > Nguồn tham khảo:", "")
+    cites = "- Bloom, B. S. (1984). The 2 sigma problem.\n- Carroll, J. B. (1963). A model.\n- VanLehn, K. (2011). Tutoring."
+    assert is_reference_chunk("Note > Đọc thêm", cites)  # khong co tieu de nhung toan trich dan
+    assert not is_reference_chunk("Note > 3. Bằng chứng", "Năm 2020, Rohrer và cộng sự (2020) công bố một thử nghiệm.\nKết quả cho thấy học xen kẽ tốt hơn.\nHiệu ứng lớn.")
+    assert not is_reference_chunk("Note > Tham khảo thêm ý kiến", "nội dung")  # chi khop ca tieu de, khong khop mot phan

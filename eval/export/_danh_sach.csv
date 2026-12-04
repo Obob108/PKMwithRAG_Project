@@ -1,0 +1,101 @@
+﻿id,title,folder,source,status,so_ky_tu,file
+148,01-cac-chieu-van-hoa-hofstede,culture lifestyle,md,ready,11545,culture lifestyle\01-cac-chieu-van-hoa-hofstede.md
+149,02-tra-dao-nhat-ban,culture lifestyle,md,ready,9614,culture lifestyle\02-tra-dao-nhat-ban.md
+150,03-blue-zones-va-tuoi-tho,culture lifestyle,md,ready,11435,culture lifestyle\03-blue-zones-va-tuoi-tho.md
+151,04-hygge-va-lagom,culture lifestyle,md,ready,10151,culture lifestyle\04-hygge-va-lagom.md
+152,05-tet-nguyen-dan-va-am-lich,culture lifestyle,md,ready,8886,culture lifestyle\05-tet-nguyen-dan-va-am-lich.md
+153,06-tu-dieu-de-va-bat-chanh-dao,culture lifestyle,md,ready,10643,culture lifestyle\06-tu-dieu-de-va-bat-chanh-dao.md
+154,07-chu-nghia-khac-ky,culture lifestyle,md,ready,11421,culture lifestyle\07-chu-nghia-khac-ky.md
+155,08-hoi-giao-nam-tru-cot-va-ramadan,culture lifestyle,md,ready,12048,culture lifestyle\08-hoi-giao-nam-tru-cot-va-ramadan.md
+156,09-nha-nhac-va-ca-tru,culture lifestyle,md,ready,10270,culture lifestyle\09-nha-nhac-va-ca-tru.md
+157,10-toi-gian-va-thich-nghi-khoai-lac,culture lifestyle,md,ready,13031,culture lifestyle\10-toi-gian-va-thich-nghi-khoai-lac.md
+70,01-lich-su-dai-hoc-the-gioi,education,md,ready,7600,education\01-lich-su-dai-hoc-the-gioi.md
+71,02-giao-duc-phan-lan,education,md,ready,6822,education\02-giao-duc-phan-lan.md
+72,03-phuong-phap-montessori,education,md,ready,7360,education\03-phuong-phap-montessori.md
+73,04-piaget-va-vygotsky,education,md,ready,7713,education\04-piaget-va-vygotsky.md
+74,05-thang-bloom,education,md,ready,7092,education\05-thang-bloom.md
+186,06-danh-gia-pisa,education,md,ready,7527,education\06-danh-gia-pisa.md
+187,07-tu-duy-phat-trien,education,md,ready,8378,education\07-tu-duy-phat-trien.md
+188,08-giao-duc-stem,education,md,ready,7716,education\08-giao-duc-stem.md
+189,09-hieu-ung-pygmalion,education,md,ready,8078,education\09-hieu-ung-pygmalion.md
+80,10-sieu-nhan-thuc,education,md,ready,7601,education\10-sieu-nhan-thuc.md
+81,01-hieu-ung-nha-kinh,enviroment,md,ready,7983,enviroment\01-hieu-ung-nha-kinh.md
+82,02-duong-cong-keeling,enviroment,md,ready,7867,enviroment\02-duong-cong-keeling.md
+83,03-chu-trinh-carbon,enviroment,md,ready,7450,enviroment\03-chu-trinh-carbon.md
+84,04-tang-ozone-va-nghi-dinh-thu-montreal,enviroment,md,ready,8461,enviroment\04-tang-ozone-va-nghi-dinh-thu-montreal.md
+85,05-da-dang-sinh-hoc-va-tuyet-chung,enviroment,md,ready,7815,enviroment\05-da-dang-sinh-hoc-va-tuyet-chung.md
+86,06-ranh-gioi-hanh-tinh,enviroment,md,ready,8774,enviroment\06-ranh-gioi-hanh-tinh.md
+87,07-bi-kich-cua-cai-chung-va-ostrom,enviroment,md,ready,8125,enviroment\07-bi-kich-cua-cai-chung-va-ostrom.md
+88,08-rac-thai-nhua-va-vi-nhua,enviroment,md,ready,9121,enviroment\08-rac-thai-nhua-va-vi-nhua.md
+89,09-pin-mat-troi-va-nang-luong-tai-tao,enviroment,md,ready,8645,enviroment\09-pin-mat-troi-va-nang-luong-tai-tao.md
+90,10-dong-bang-song-cuu-long,enviroment,md,ready,8762,enviroment\10-dong-bang-song-cuu-long.md
+121,01-thuyet-gan-bo,family realtionship,md,ready,10510,family realtionship\01-thuyet-gan-bo.md
+122,02-nghien-cuu-gottman,family realtionship,md,ready,9359,family realtionship\02-nghien-cuu-gottman.md
+130,03-nghien-cuu-harvard-ve-su-truong-thanh,family realtionship,md,ready,9466,family realtionship\03-nghien-cuu-harvard-ve-su-truong-thanh.md
+124,04-thuyet-tam-giac-tinh-yeu-sternberg,family realtionship,md,ready,9509,family realtionship\04-thuyet-tam-giac-tinh-yeu-sternberg.md
+125,05-phong-cach-nuoi-day-con,family realtionship,md,ready,10527,family realtionship\05-phong-cach-nuoi-day-con.md
+133,06-con-so-dunbar,family realtionship,md,ready,9738,family realtionship\06-con-so-dunbar.md
+134,07-gia-dinh-viet-nam-truyen-thong-va-bien-doi,family realtionship,md,ready,9667,family realtionship\07-gia-dinh-viet-nam-truyen-thong-va-bien-doi.md
+135,08-thi-nghiem-marshmallow,family realtionship,md,ready,10187,family realtionship\08-thi-nghiem-marshmallow.md
+136,09-giao-tiep-khong-bao-luc,family realtionship,md,ready,9924,family realtionship\09-giao-tiep-khong-bao-luc.md
+137,10-co-don-va-suc-khoe,family realtionship,md,ready,11433,family realtionship\10-co-don-va-suc-khoe.md
+105,01-giac-ngu-va-nhip-sinh-hoc,healthy,md,ready,9208,healthy\01-giac-ngu-va-nhip-sinh-hoc.md
+106,02-khang-sinh-va-khang-khang-sinh,healthy,md,ready,9236,healthy\02-khang-sinh-va-khang-khang-sinh.md
+107,03-vaccine-tu-jenner-den-mrna,healthy,md,ready,9079,healthy\03-vaccine-tu-jenner-den-mrna.md
+108,04-he-vi-sinh-vat-duong-ruot,healthy,md,ready,9639,healthy\04-he-vi-sinh-vat-duong-ruot.md
+109,05-hoat-dong-the-chat,healthy,md,ready,8648,healthy\05-hoat-dong-the-chat.md
+100,06-nhom-mau-abo-va-truyen-mau,healthy,md,ready,8698,healthy\06-nhom-mau-abo-va-truyen-mau.md
+101,07-tu-thuc-bao-autophagy,healthy,md,ready,9891,healthy\07-tu-thuc-bao-autophagy.md
+102,08-tram-cam-va-lieu-phap-cbt,healthy,md,ready,9895,healthy\08-tram-cam-va-lieu-phap-cbt.md
+103,09-mo-hinh-dich-te-sir,healthy,md,ready,8853,healthy\09-mo-hinh-dich-te-sir.md
+104,10-chanh-niem-va-mbsr,healthy,md,ready,9235,healthy\10-chanh-niem-va-mbsr.md
+184,01-lap-lai-ngat-quang,learn new,md,ready,5858,learn new\01-lap-lai-ngat-quang.md
+60,02-hieu-ung-kiem-tra,learn new,md,ready,7390,learn new\02-hieu-ung-kiem-tra.md
+61,03-hoc-xen-ke,learn new,md,ready,7123,learn new\03-hoc-xen-ke.md
+62,04-lop-hoc-dao-nguoc-va-hoc-chu-dong,learn new,md,ready,7171,learn new\04-lop-hoc-dao-nguoc-va-hoc-chu-dong.md
+63,05-thuyet-tai-nhan-thuc,learn new,md,ready,7609,learn new\05-thuyet-tai-nhan-thuc.md
+64,06-ky-thuat-feynman-va-tu-giai-thich,learn new,md,ready,7940,learn new\06-ky-thuat-feynman-va-tu-giai-thich.md
+65,07-bai-toan-2-sigma-va-gia-su-ai,learn new,md,ready,7565,learn new\07-bai-toan-2-sigma-va-gia-su-ai.md
+66,08-microlearning-va-gamification,learn new,md,ready,7807,learn new\08-microlearning-va-gamification.md
+67,09-hoc-dua-tren-du-an-va-van-de,learn new,md,ready,7561,learn new\09-hoc-dua-tren-du-an-va-van-de.md
+192,Livechat Typing Speed Test,learn new,md,ready,147,learn new\Livechat Typing Speed Test.md
+138,01-tam-quyen-phan-lap,society goverment,md,ready,10150,society goverment\01-tam-quyen-phan-lap.md
+139,02-khe-uoc-xa-hoi,society goverment,md,ready,12064,society goverment\02-khe-uoc-xa-hoi.md
+140,03-dinh-ly-bat-kha-arrow,society goverment,md,ready,10766,society goverment\03-dinh-ly-bat-kha-arrow.md
+141,04-the-luong-nan-nguoi-tu,society goverment,md,ready,10917,society goverment\04-the-luong-nan-nguoi-tu.md
+142,05-he-so-gini-va-bat-binh-dang,society goverment,md,ready,10197,society goverment\05-he-so-gini-va-bat-binh-dang.md
+143,06-chi-so-phat-trien-con-nguoi-hdi,society goverment,md,ready,11421,society goverment\06-chi-so-phat-trien-con-nguoi-hdi.md
+144,07-von-xa-hoi,society goverment,md,ready,12171,society goverment\07-von-xa-hoi.md
+145,08-thi-nghiem-milgram-va-asch,society goverment,md,ready,11887,society goverment\08-thi-nghiem-milgram-va-asch.md
+146,09-bo-luat-hong-duc,society goverment,md,ready,10503,society goverment\09-bo-luat-hong-duc.md
+147,10-tuyen-ngon-quoc-te-nhan-quyen,society goverment,md,ready,11919,society goverment\10-tuyen-ngon-quoc-te-nhan-quyen.md
+91,01-transformer-va-co-che-attention,technology,md,ready,7958,technology\01-transformer-va-co-che-attention.md
+92,02-lich-su-internet,technology,md,ready,8585,technology\02-lich-su-internet.md
+93,03-dinh-luat-moore,technology,md,ready,7642,technology\03-dinh-luat-moore.md
+94,04-mat-ma-khoa-cong-khai-rsa,technology,md,ready,7481,technology\04-mat-ma-khoa-cong-khai-rsa.md
+97,05-blockchain-va-bitcoin,technology,md,ready,7985,technology\05-blockchain-va-bitcoin.md
+180,06-ly-thuyet-thong-tin-shannon,technology,md,ready,8117,technology\06-ly-thuyet-thong-tin-shannon.md
+181,07-may-tinh-luong-tu,technology,md,ready,8651,technology\07-may-tinh-luong-tu.md
+182,08-hoc-sau-va-lan-truyen-nguoc,technology,md,ready,8246,technology\08-hoc-sau-va-lan-truyen-nguoc.md
+183,09-mo-hinh-quan-he-codd,technology,md,ready,8893,technology\09-mo-hinh-quan-he-codd.md
+99,10-thuat-toan-pagerank,technology,md,ready,8406,technology\10-thuat-toan-pagerank.md
+159,01-nghich-ly-braess,transport travel economy,md,ready,9760,transport travel economy\01-nghich-ly-braess.md
+160,02-nhu-cau-cam-ung-giao-thong,transport travel economy,md,ready,10434,transport travel economy\02-nhu-cau-cam-ung-giao-thong.md
+161,03-con-duong-to-lua,transport travel economy,md,ready,11452,transport travel economy\03-con-duong-to-lua.md
+162,04-du-lich-qua-tai,transport travel economy,md,ready,10901,transport travel economy\04-du-lich-qua-tai.md
+163,05-duong-sat-cao-toc-shinkansen,transport travel economy,md,ready,10526,transport travel economy\05-duong-sat-cao-toc-shinkansen.md
+164,06-lam-phat-va-thuyet-so-luong-tien,transport travel economy,md,ready,13030,transport travel economy\06-lam-phat-va-thuyet-so-luong-tien.md
+165,07-loi-the-so-sanh-ricardo,transport travel economy,md,ready,12605,transport travel economy\07-loi-the-so-sanh-ricardo.md
+166,08-ly-thuyet-trien-vong,transport travel economy,md,ready,13688,transport travel economy\08-ly-thuyet-trien-vong.md
+167,09-cong-cuoc-doi-moi-1986,transport travel economy,md,ready,12053,transport travel economy\09-cong-cuoc-doi-moi-1986.md
+168,10-lai-kep-va-gia-tri-thoi-gian-cua-tien,transport travel economy,md,ready,11405,transport travel economy\10-lai-kep-va-gia-tri-thoi-gian-cua-tien.md
+111,01-thuyet-hai-yeu-to-herzberg,work employment,md,ready,9456,work employment\01-thuyet-hai-yeu-to-herzberg.md
+112,02-quan-ly-khoa-hoc-va-hawthorne,work employment,md,ready,9429,work employment\02-quan-ly-khoa-hoc-va-hawthorne.md
+113,03-tu-dong-hoa-va-viec-lam,work employment,md,ready,10001,work employment\03-tu-dong-hoa-va-viec-lam.md
+114,04-lam-viec-tu-xa,work employment,md,ready,8583,work employment\04-lam-viec-tu-xa.md
+115,05-tuan-lam-viec-4-ngay,work employment,md,ready,8806,work employment\05-tuan-lam-viec-4-ngay.md
+116,06-trang-thai-dong-chay,work employment,md,ready,9788,work employment\06-trang-thai-dong-chay.md
+117,07-an-toan-tam-ly,work employment,md,ready,10213,work employment\07-an-toan-tam-ly.md
+118,08-kiet-suc-nghe-nghiep-burnout,work employment,md,ready,9726,work employment\08-kiet-suc-nghe-nghiep-burnout.md
+193,09-kinh-te-gig,work employment,md,ready,9858,work employment\09-kinh-te-gig.md
+120,10-dam-phan-nguyen-tac-batna,work employment,md,ready,10663,work employment\10-dam-phan-nguyen-tac-batna.md

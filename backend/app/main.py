@@ -27,6 +27,28 @@ def _make_mailer(settings: Settings):
     return ConsoleMailer()
 
 
+def resume_unfinished(app: FastAPI) -> int:
+    """Dua lai vao hang doi cac ghi chu ket o 'pending' / 'indexing'.
+
+    Tat / khoi dong lai server (uvicorn --reload khoi dong lai moi lan luu file code) huy hang doi lap chi muc
+    (shutdown cancel_futures) va cat ngang ghi chu dang lam: neu khong dua lai, chung ket mai, khong co vector,
+    khong co lien ket, khong hoi dap duoc. Ghi chu 'failed' KHONG tu chay lai (co loi that, xem cot error).
+    """
+    from .api.routes import run_index
+
+    with app.state.db.connection() as conn:
+        rows = conn.execute("SELECT id, user_id FROM notes WHERE status IN ('pending', 'indexing') ORDER BY id").fetchall()
+    executor = app.state.index_executor
+    for r in rows:
+        if executor is not None:
+            executor.submit(run_index, app, r["user_id"], r["id"])
+        else:
+            run_index(app, r["user_id"], r["id"])
+    if rows:
+        log.warning("Lap chi muc lai %d ghi chu bi dang do tu lan chay truoc", len(rows))
+    return len(rows)
+
+
 def create_app(settings: Settings | None = None, *, embedder=None, llm=None, stores=None,
                mailer=None) -> FastAPI:
     """Nhan embedder/llm/stores/mailer tu ngoai de test (ban gia)."""
@@ -49,6 +71,8 @@ def create_app(settings: Settings | None = None, *, embedder=None, llm=None, sto
             log.warning(problem)
         if real_embedder:  # nap BGE-m3 san o luong nen de lan lap chi muc dau khong phai cho
             threading.Thread(target=app.state.embedder.encode, args=(["khoi dong"],), daemon=True).start()
+        if app.state.index_executor is not None:
+            resume_unfinished(app)
         yield
         if app.state.index_executor is not None:
             app.state.index_executor.shutdown(wait=False, cancel_futures=True)
@@ -73,6 +97,8 @@ def create_app(settings: Settings | None = None, *, embedder=None, llm=None, sto
     app.state.reset_limiter = RateLimiter(limit=5, window=900)       # nhap SAI ma OTP: 5 lan/15 phut/IP
     app.state.forgot_ip_limiter = RateLimiter(limit=10, window=3600)  # xin ma: 10 lan/gio/IP
     app.state.forgot_email_limiter = RateLimiter(limit=3, window=3600)  # xin ma: 3 lan/gio/email
+    app.state.pdf_limiter = RateLimiter(limit=30, window=300)  # PDF tu link: 30 lan / 5 phut / tai khoan
+    app.state.pdf_fetch = None  # test thay bang ham gia
     app.state.chat_limiter = RateLimiter(limit=20, window=300)  # hoi dap: 20 cau / 5 phut / tai khoan (han muc Gemini)
     app.state.mailer = mailer or _make_mailer(settings)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,

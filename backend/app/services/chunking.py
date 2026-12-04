@@ -32,6 +32,29 @@ def strip_frontmatter(text: str) -> str:
     return f"{title}\n\n{rest}" if title else rest
 
 
+# Muc tai lieu tham khao: danh sach trich dan (APA...) cua MOI ghi chu deu trong rat giong nhau voi mo hinh embedding,
+# nen hai ghi chu khong lien quan van bi noi voi nhau qua hai danh sach nay. Bo qua chung KHI TINH LIEN KET NGU NGHIA
+# (van giu cho hoi dap RAG: hoi "nguon cua X la gi" van tra loi duoc). Xem LINK_SKIP_REFERENCES trong config.
+REF_HEADING_RE = re.compile(
+    r"^\s*(?:[\dIVX]+[.)]?\s*)?(?:tài liệu tham khảo|tai lieu tham khao|nguồn tham khảo|tham khảo|references?|"
+    r"bibliography|works cited|citations?)\s*:?\s*$",
+    re.IGNORECASE,
+)
+CITATION_LINE_RE = re.compile(r"^\s*(?:[-*]|\d+[.)])?\s*[^\n]{0,200}?\((?:19|20)\d{2}[a-z]?(?:;[^)]*)?\)")
+
+
+def is_reference_chunk(heading: str, text: str) -> bool:
+    """Chunk thuoc muc tai lieu tham khao: tieu de muc cuoi cung la "Tai lieu tham khao"/"References"..., HOAC
+    >= 60% so dong (toi thieu 3 dong) la trich dan dang "Tac gia (nam)" (danh sach khong co tieu de rieng)."""
+    last = (heading or "").split(" > ")[-1]
+    if REF_HEADING_RE.match(last):
+        return True
+    lines = [x for x in (text or "").splitlines() if x.strip()]
+    if len(lines) < 3:
+        return False
+    return sum(1 for x in lines if CITATION_LINE_RE.match(x)) / len(lines) >= 0.6
+
+
 @dataclass(frozen=True)
 class Chunk:
     idx: int
