@@ -49,6 +49,25 @@ export interface ChatSource {
   vector_score: number;
   snippet: string;
 }
+export interface ChatReply {
+  answer: string;
+  sources: ChatSource[];
+  session_id: string;
+}
+/** Một cuộc trò chuyện đã lưu (tiêu đề = câu hỏi đầu tiên). */
+export interface ChatSessionInfo {
+  session_id: string;
+  title: string;
+  messages: number;
+  updated_at: string;
+}
+export interface StoredChatMsg {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  sources: ChatSource[];
+  created_at: string;
+}
 export interface SearchHit {
   note_id: number;
   chunk_id: number;
@@ -308,8 +327,19 @@ export class HttpApi implements Api {
   search(q: string, limit = 10): Promise<SearchHit[]> {
     return this.json("GET", `/api/search?q=${encodeURIComponent(q)}&limit=${limit}`);
   }
-  chat(question: string, useGraph?: boolean): Promise<{ answer: string; sources: ChatSource[] }> {
-    return this.json("POST", "/api/chat", { json: { question, use_graph: useGraph ?? null } });
+  /** sessionId null = bắt đầu cuộc trò chuyện mới; máy chủ trả về session_id để hỏi tiếp. */
+  chat(question: string, useGraph?: boolean, sessionId?: string | null): Promise<ChatReply> {
+    return this.json("POST", "/api/chat", { json: { question, use_graph: useGraph ?? null, session_id: sessionId ?? null } });
+  }
+  chatSessions(): Promise<ChatSessionInfo[]> {
+    return this.json("GET", "/api/chat/sessions");
+  }
+  chatSession(sessionId: string): Promise<StoredChatMsg[]> {
+    return this.json("GET", `/api/chat/sessions/${encodeURIComponent(sessionId)}`);
+  }
+  async deleteChatSession(sessionId: string): Promise<void> {
+    const res = await this.request("DELETE", `/api/chat/sessions/${encodeURIComponent(sessionId)}`);
+    if (!res.ok && res.status !== 404) throw await readError(res);
   }
   upload(file: File, folderId: number | null = null): Promise<RemoteNote> {
     const form = new FormData();

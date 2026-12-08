@@ -20,6 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from ..core import captcha
 from ..core.security import create_token, hash_password, verify_password
 from ..services import attachments as att_svc
+from ..services import chat_history as chat_svc
 from ..services import notes as notes_svc
 from ..services import password_reset as reset_svc
 from ..services import pdf_proxy
@@ -95,6 +96,7 @@ class LinkStatusUpdate(BaseModel):
 class ChatRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     use_graph: bool | None = None
+    session_id: str | None = Field(default=None, max_length=64)  # bo trong = bat dau cuoc tro chuyen moi
 
 
 # ------------------------------------------------------------------ helpers
@@ -562,7 +564,37 @@ def chat(body: ChatRequest, request: Request, user: dict = Depends(current_user)
     except Exception:  # noqa: BLE001
         log.exception("Loi khi hoi dap")
         raise HTTPException(status_code=502, detail="Không gọi được mô hình ngôn ngữ. Thử lại sau.")
-    return {"answer": out["answer"], "sources": out["sources"]}
+    session_id = body.session_id if body.session_id and chat_svc.valid_session_id(body.session_id) \
+        else chat_svc.new_session_id()
+    try:  # luu lich su khong duoc lam hong cau tra loi da co
+        chat_svc.save_turn(conn, user["id"], session_id, body.question, out["answer"], out["sources"])
+    except Exception:  # noqa: BLE001
+        conn.rollback()
+        log.exception("Khong luu duoc lich su hoi dap")
+    return {"answer": out["answer"], "sources": out["sources"], "session_id": session_id}
+
+
+@router.get("/chat/sessions")
+def chat_sessions(limit: int = Query(50, ge=1, le=200), user: dict = Depends(current_user), conn=Depends(get_conn)):
+    """Danh sach cuoc tro chuyen cua chinh nguoi dung, moi nhat truoc."""
+    return chat_svc.list_sessions(conn, user["id"], limit)
+
+
+@router.get("/chat/sessions/{session_id}")
+def chat_session(session_id: str, user: dict = Depends(current_user), conn=Depends(get_conn)):
+    try:
+        return chat_svc.get_session(conn, user["id"], session_id)
+    except chat_svc.NotFound:
+        raise HTTPException(status_code=404, detail="Không tìm thấy cuộc trò chuyện")
+
+
+@router.delete("/chat/sessions/{session_id}", status_code=204)
+def delete_chat_session(session_id: str, user: dict = Depends(current_user), conn=Depends(get_conn)):
+    try:
+        chat_svc.delete_session(conn, user["id"], session_id)
+    except chat_svc.NotFound:
+        raise HTTPException(status_code=404, detail="Không tìm thấy cuộc trò chuyện")
+    return Response(status_code=204)
 
 
 # ------------------------------------------------------------------ dong bo

@@ -306,6 +306,8 @@ code { font-family: var(--mono); background: var(--code-bg); padding: 1px 4px; b
 .source { text-align: left; font-size: 12px; padding: 3px 7px; background: var(--bg2); }
 .chat-input { padding: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
 .chat-buttons { display: flex; gap: 6px; justify-content: flex-end; }
+.chat-history { display: flex; gap: 6px; padding: 8px 8px 0; }
+.chat-history select { flex: 1; min-width: 0; }
 .hint { color: var(--muted); font-size: 12px; margin: 0; padding: 4px 10px; }
 
 /* ---------------------------------------------------------------- graph & pdf */

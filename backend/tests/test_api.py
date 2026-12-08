@@ -189,6 +189,57 @@ def test_chat_when_llm_overloaded_returns_503_with_clear_message(client):
     assert r.status_code == 503 and "quá tải" in r.json()["detail"]
 
 
+def test_chat_history_saved_per_session(client):
+    h = login(client)
+    make_note(client, h, "A", A)
+    first = client.post("/api/chat", headers=h, json={"question": "retrieval augmented generation"}).json()
+    sid = first["session_id"]
+    assert sid
+    second = client.post("/api/chat", headers=h, json={"question": "hoi tiep", "session_id": sid}).json()
+    assert second["session_id"] == sid
+    other = client.post("/api/chat", headers=h, json={"question": "cuoc moi"}).json()
+    assert other["session_id"] != sid
+
+    sessions = client.get("/api/chat/sessions", headers=h).json()
+    assert [x["session_id"] for x in sessions] == [other["session_id"], sid]  # moi nhat truoc
+    assert sessions[1]["title"] == "retrieval augmented generation" and sessions[1]["messages"] == 4
+
+    msgs = client.get(f"/api/chat/sessions/{sid}", headers=h).json()
+    assert [m["role"] for m in msgs] == ["user", "assistant", "user", "assistant"]
+    assert msgs[0]["content"] == "retrieval augmented generation"
+    assert msgs[1]["content"] == "Trả lời thử [1]." and msgs[1]["sources"][0]["title"] == "A"
+
+
+def test_chat_history_is_private_and_deletable(client):
+    h, hb = login(client), login(client, "bob")
+    make_note(client, h, "A", A)
+    sid = client.post("/api/chat", headers=h, json={"question": "retrieval augmented generation"}).json()["session_id"]
+    assert client.get("/api/chat/sessions", headers=hb).json() == []
+    assert client.get(f"/api/chat/sessions/{sid}", headers=hb).status_code == 404
+    assert client.delete(f"/api/chat/sessions/{sid}", headers=hb).status_code == 404
+    # bob gui session_id cua alice: phien cua alice khong bi chen them
+    client.post("/api/chat", headers=hb, json={"question": "chen vao", "session_id": sid})
+    assert len(client.get(f"/api/chat/sessions/{sid}", headers=h).json()) == 2
+
+    assert client.delete(f"/api/chat/sessions/{sid}", headers=h).status_code == 204
+    assert client.get(f"/api/chat/sessions/{sid}", headers=h).status_code == 404
+    assert client.get("/api/chat/sessions", headers=h).json() == []
+
+
+def test_failed_chat_is_not_saved(client):
+    from app.services.llm import LLMBusy
+
+    class BusyLLM:
+        def generate(self, prompt, system=None):
+            raise LLMBusy("qua tai")
+
+    client.app.state.llm = BusyLLM()
+    h = login(client)
+    make_note(client, h, "A", A)
+    assert client.post("/api/chat", headers=h, json={"question": "retrieval augmented generation"}).status_code == 503
+    assert client.get("/api/chat/sessions", headers=h).json() == []
+
+
 def test_sync_changes_feed(client):
     h = login(client)
     cursor = client.get("/api/sync/changes", headers=h).json()

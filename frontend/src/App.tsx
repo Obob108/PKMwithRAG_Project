@@ -12,6 +12,7 @@ import PdfViewer from "./components/PdfViewer.tsx";
 import { LeftSidebar, RightSidebar } from "./components/Sidebars.tsx";
 import type { ChatMsg } from "./components/Sidebars.tsx";
 import { HttpApi } from "./lib/api.ts";
+import type { ChatSessionInfo, StoredChatMsg } from "./lib/api.ts";
 import { DEMO_SESSION, DemoApi, MemoryStore } from "./lib/demo.ts";
 import { DEMO_NOTES, START_TITLE } from "./lib/demoData.ts";
 import type { Session } from "./lib/api.ts";
@@ -220,6 +221,7 @@ function Workspace({ session, onLogout, live, demo }: {
   const [toast, setToast] = useState<string | null>(null);
   const [chat, setChat] = useState<ChatMsg[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
+  const [chatSessions, setChatSessions] = useState<ChatSessionInfo[]>([]);
   const chatId = useRef(1);
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadFolder = useRef<number | null>(null); // thư mục đích của lần tải lên kế tiếp
@@ -440,20 +442,75 @@ function Workspace({ session, onLogout, live, demo }: {
     }));
   }, []);
 
-  // ---------------------------------------------------------------- hỏi đáp
+  // ---------------------------------------------------------------- hỏi đáp (+ lịch sử lưu trên máy chủ)
+  const toChatMsgs = (rows: StoredChatMsg[]): ChatMsg[] =>
+    rows.map((r) => ({ id: chatId.current++, role: r.role, text: r.content, sources: r.sources }));
+
+  const refreshChatSessions = useCallback(async () => {
+    if (demo) return;
+    try {
+      setChatSessions(await api.chatSessions());
+    } catch {
+      // ngoại tuyến: giữ danh sách cũ
+    }
+  }, [api, demo]);
+
+  const openChatSession = useCallback(async (sid: string) => {
+    try {
+      const rows = await api.chatSession(sid);
+      setChat(toChatMsgs(rows));
+      setUi({ chatSessionId: sid });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        setChat([]);
+        setUi({ chatSessionId: null }); // phiên đã bị xóa hoặc của tài khoản khác
+      } else {
+        flash("Không tải được cuộc trò chuyện (cần kết nối máy chủ)");
+      }
+    }
+  }, [api, setUi]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const newChat = useCallback(() => {
+    setChat([]);
+    setUi({ chatSessionId: null });
+  }, [setUi]);
+
+  const deleteChatSession = useCallback(async (sid: string) => {
+    try {
+      await api.deleteChatSession(sid);
+      if (ui.chatSessionId === sid) newChat();
+      await refreshChatSessions();
+    } catch {
+      flash("Không xóa được cuộc trò chuyện (cần kết nối máy chủ)");
+    }
+  }, [api, ui.chatSessionId, newChat, refreshChatSessions]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mở lại cuộc trò chuyện dang dở khi vào ứng dụng / có mạng trở lại.
+  const chatLoaded = useRef(false);
+  useEffect(() => {
+    if (demo || !online || chatLoaded.current) return;
+    chatLoaded.current = true;
+    void refreshChatSessions();
+    if (ui.chatSessionId) void openChatSession(ui.chatSessionId);
+  }, [demo, online]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const ask = useCallback(async (q: string) => {
     setChat((m) => [...m, { id: chatId.current++, role: "user", text: q }]);
     setChatBusy(true);
     try {
-      const r = await api.chat(q, ui.chatUseGraph);
+      const r = await api.chat(q, ui.chatUseGraph, demo ? null : ui.chatSessionId);
       setChat((m) => [...m, { id: chatId.current++, role: "assistant", text: r.answer, sources: r.sources }]);
+      if (!demo) {
+        setUi({ chatSessionId: r.session_id });
+        void refreshChatSessions();
+      }
     } catch (e) {
       const text = e instanceof ApiError ? e.detail : "Không kết nối được máy chủ";
       setChat((m) => [...m, { id: chatId.current++, role: "error", text }]);
     } finally {
       setChatBusy(false);
     }
-  }, [api, ui.chatUseGraph]);
+  }, [api, ui.chatUseGraph, ui.chatSessionId, demo, setUi, refreshChatSessions]);
 
   // ---------------------------------------------------------------- dẫn xuất cho giao diện
   const active = tabs.find((t) => t.id === activeId) ?? null;
@@ -551,7 +608,11 @@ function Workspace({ session, onLogout, live, demo }: {
       onJump={(line) => { if (ui.mode === "read") setUi({ mode: "split" }); setJump({ line, nonce: Date.now() }); }}
       chat={{
         messages: chat, busy: chatBusy, useGraph: ui.chatUseGraph, setUseGraph: (b) => setUi({ chatUseGraph: b }),
-        onAsk: (q) => void ask(q), onClear: () => setChat([]),
+        onAsk: (q) => void ask(q), onClear: newChat,
+        history: demo ? null : {
+          sessions: chatSessions, current: ui.chatSessionId,
+          onOpen: (sid) => void openChatSession(sid), onDelete: (sid) => void deleteChatSession(sid),
+        },
       }}
     />
   );

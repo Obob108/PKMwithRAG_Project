@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icons.tsx";
 import { CozyEmpty, PlantCorner } from "./Cozy.tsx";
 import type { DragEvent, ReactNode } from "react";
-import type { ChatSource, ExplainSide, HttpApi, LinkExplanation, LinkStatus, RelatedItem, SearchHit } from "../lib/api.ts";
+import type { ChatSessionInfo, ChatSource, ExplainSide, HttpApi, LinkExplanation, LinkStatus, RelatedItem, SearchHit } from "../lib/api.ts";
 import { highlightParts, searchNotes, sharedTerms } from "../lib/text.ts";
 import type { LinkIndex, OutlineItem } from "../lib/text.ts";
 import type { Folder, LocalNote } from "../lib/types.ts";
@@ -334,7 +334,14 @@ interface RightProps {
   onError: (msg: string) => void;
   outline: OutlineItem[];
   onJump: (line: number) => void;
-  chat: { messages: ChatMsg[]; busy: boolean; useGraph: boolean; setUseGraph: (b: boolean) => void; onAsk: (q: string) => void; onClear: () => void };
+  chat: {
+    messages: ChatMsg[]; busy: boolean; useGraph: boolean; setUseGraph: (b: boolean) => void; onAsk: (q: string) => void; onClear: () => void;
+    /** Lịch sử hỏi đáp lưu trên máy chủ; null = không có (bản demo). */
+    history: null | {
+      sessions: ChatSessionInfo[]; current: string | null;
+      onOpen: (sessionId: string) => void; onDelete: (sessionId: string) => void;
+    };
+  };
 }
 
 export function RightSidebar(p: RightProps) {
@@ -550,7 +557,7 @@ function ExplainSideView({ label, side, terms }: { label: string; side: ExplainS
   );
 }
 
-function ChatPanel({ messages, busy, useGraph, setUseGraph, onAsk, onClear, online, onOpenId }: RightProps["chat"] & {
+function ChatPanel({ messages, busy, useGraph, setUseGraph, onAsk, onClear, history, online, onOpenId }: RightProps["chat"] & {
   online: boolean; onOpenId: (id: number) => void;
 }) {
   const [q, setQ] = useState("");
@@ -568,6 +575,27 @@ function ChatPanel({ messages, busy, useGraph, setUseGraph, onAsk, onClear, onli
 
   return (
     <div className="panel chat">
+      {history && (
+        <div className="chat-history">
+          <select value={history.current ?? ""} disabled={busy || !online} aria-label="Lịch sử hỏi đáp"
+                  onChange={(e) => (e.target.value ? history.onOpen(e.target.value) : onClear())}>
+            <option value="">{history.current ? "＋ Cuộc trò chuyện mới" : "Cuộc trò chuyện mới"}</option>
+            {history.current && !history.sessions.some((x) => x.session_id === history.current) && (
+              <option value={history.current}>Cuộc trò chuyện hiện tại</option>
+            )}
+            {history.sessions.map((x) => (
+              <option key={x.session_id} value={x.session_id}>{x.title}</option>
+            ))}
+          </select>
+          <button title="Xóa cuộc trò chuyện này khỏi lịch sử" aria-label="Xóa cuộc trò chuyện"
+                  disabled={busy || !online || !history.current}
+                  onClick={() => {
+                    if (history.current && window.confirm("Xóa cuộc trò chuyện này khỏi lịch sử?")) history.onDelete(history.current);
+                  }}>
+            Xóa
+          </button>
+        </div>
+      )}
       <div className="chat-list" ref={listRef}>
         {messages.length === 0 && <CozyEmpty text="Hỏi bất kỳ điều gì về ghi chú của bạn. Câu trả lời chỉ dựa trên ghi chú và có ghi nguồn." />}
         {messages.map((m) => (
@@ -596,7 +624,9 @@ function ChatPanel({ messages, busy, useGraph, setUseGraph, onAsk, onClear, onli
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
         <div className="chat-buttons">
           <button className="primary" onClick={send} disabled={busy || !online || !q.trim()}>Gửi</button>
-          <button onClick={onClear} disabled={messages.length === 0}>Xóa</button>
+          <button onClick={onClear} disabled={busy || messages.length === 0} title="Bắt đầu cuộc trò chuyện mới (cuộc cũ vẫn nằm trong lịch sử)">
+            {history ? "Mới" : "Xóa"}
+          </button>
         </div>
       </div>
     </div>

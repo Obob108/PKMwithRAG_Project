@@ -3,7 +3,7 @@
 // Không gọi máy chủ: không tốn hạn mức Gemini, không ai ghi được vào cơ sở dữ liệu, xem được cả khi backend tắt.
 // Phần "AI" ở đây là minh họa: gợi ý liên kết tính sẵn, tìm kiếm theo từ khóa, hỏi đáp theo câu mẫu.
 import { HttpApi } from "./api.ts";
-import type { ChatSource, LinkExplanation, LinkStatus, RelatedItem, SearchHit, Session } from "./api.ts";
+import type { ChatReply, ChatSessionInfo, ChatSource, LinkExplanation, LinkStatus, RelatedItem, SearchHit, Session } from "./api.ts";
 import { DEMO_FOLDERS, DEMO_LINKS, DEMO_NOTES, DEMO_QA } from "./demoData.ts";
 import type { DemoLink } from "./demoData.ts";
 import type { GraphData, GEdge } from "./graphModel.ts";
@@ -284,7 +284,7 @@ export class DemoApi extends HttpApi {
     }
     return hits.sort((a, b) => b.score - a.score).slice(0, limit);
   }
-  async chat(question: string): Promise<{ answer: string; sources: ChatSource[] }> {
+  async chat(question: string): Promise<ChatReply> {
     const q = ` ${fold(question)} `;
     let best: (typeof DEMO_QA)[number] | null = null;
     let bestHits = 0;
@@ -298,7 +298,7 @@ export class DemoApi extends HttpApi {
         answer: "Đây là bản demo nên trợ lý chỉ trả lời được một số câu hỏi mẫu về các ghi chú có sẵn. Hãy thử:\n\n" +
           DEMO_QA.map((x) => `- ${x.question}`).join("\n") +
           "\n\nKhi đăng ký, trợ lý sẽ trả lời mọi câu hỏi dựa trên chính ghi chú của bạn, kèm nguồn trích dẫn.",
-        sources: [],
+        sources: [], session_id: "demo",
       };
     }
     const sources: ChatSource[] = [];
@@ -311,8 +311,16 @@ export class DemoApi extends HttpApi {
       sources.push({ n: i + 1, note_id: n.id, chunk_id: s.chunk_id, title: n.title, heading: s.heading, via: src.via,
                      score: 0, vector_score: 0, snippet: s.text.slice(0, 160) });
     });
-    return { answer: best.answer, sources };
+    return { answer: best.answer, sources, session_id: "demo" };
   }
+  // Bản demo không lưu lịch sử hỏi đáp (không có máy chủ).
+  async chatSessions(): Promise<ChatSessionInfo[]> {
+    return [];
+  }
+  async chatSession(): Promise<never> {
+    throw new ApiError(404, "Bản demo không lưu lịch sử hỏi đáp.");
+  }
+  async deleteChatSession(): Promise<void> {}
 
   // ------------------------------------------------------------ file: không hỗ trợ trong demo
   async upload(): Promise<RemoteNote> {

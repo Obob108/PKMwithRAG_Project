@@ -64,6 +64,9 @@ Liên kết: GET /notes/{id}/related?include_rejected= (mỗi mục có status) 
 | GET /notes/{id}/links/{other_id}/explain?limit=3 (lý do gợi ý: các cặp chunk giống nhất kèm cosine, lấy từ bảng links, không embed lại)
 | GET /links/decisions (danh sách cặp đã gán nhãn + precision theo τ) | GET /graph?min_score= (nút: id, title, source, has_file, degree; cạnh có accepted)
 Hỏi đáp: GET /search?q= | POST /chat {question, use_graph?} (mặc định vector thuần)
+  Lịch sử hỏi đáp (bảng messages): POST /chat nhận thêm session_id? và trả về session_id (bỏ trống = cuộc mới);
+  GET /chat/sessions | GET /chat/sessions/{id} | DELETE /chat/sessions/{id}. Chỉ chủ tài khoản đọc/xóa được; admin không có API đọc.
+  Chỉ lưu lượt đã có câu trả lời (lỗi gọi LLM không lưu). Bản demo không lưu.
 Đồng bộ: GET /sync/changes[?since=] | GET /events (SSE)
 Header X-Device-Id (tùy chọn) để thiết bị nhận ra sự kiện do chính nó gây ra.
 Mọi truy vấn lọc theo user_id lấy từ token; file PDF upload lưu theo user, tên do hệ thống đặt.
