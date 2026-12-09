@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     sse_max_seconds: int = 300
 
     # Chat: mac dinh vector thuan (ket qua danh gia: do thi chua chung minh duoc loi ich)
-    chat_use_graph: bool = False
+    chat_use_graph: bool = True
     chat_graph_slots: int = 1
 
     # Hybrid retrieval

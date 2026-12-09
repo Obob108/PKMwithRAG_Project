@@ -32,7 +32,7 @@ const narrow = (): boolean => typeof window !== "undefined" && window.innerWidth
 export function defaultUi(): UiState {
   return {
     theme: "light", fontSize: 16, mode: "edit", leftOpen: !narrow(), rightOpen: false,
-    leftTab: "files", rightTab: "links", leftW: 270, rightW: 300, chatUseGraph: false, chatSessionId: null,
+    leftTab: "files", rightTab: "links", leftW: 270, rightW: 300, chatUseGraph: true, chatSessionId: null,
     chatOpen: false, chatPos: null, winMax: false, skin: SKIN, collapsedFolders: [],
   };
 }
