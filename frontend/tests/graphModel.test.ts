@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   FOLDER_PALETTE, NO_FOLDER_COLOR, boundsOf, buildView, createSim, folderColors, folderKey, highlightSet, hitTest, isSettled,
-  densityCutoffs, matchNodes, neighborSet, placeLabels, quantile, relevance, RELEVANCE_LABEL, stepSim,
+  densityCutoffs, matchNodes, neighborSet, placeLabels, quantile, relevance, RELEVANCE_LABEL, similarityPct, stepSim,
 } from "../src/lib/graphModel.ts";
 import type { GEdge, GNode, GraphData } from "../src/lib/graphModel.ts";
 
@@ -212,4 +212,11 @@ test("placeLabels never covers a node unless the label is forced", () => {
   const node: [number, number, number, number][] = [[30, 2, 42, 14]];
   assert.deepEqual(placeLabels(label, [], node), []);
   assert.deepEqual(placeLabels(label, [true], node), [0]);
+});
+
+test("similarityPct shows cosine as a rounded percent that matches the report threshold", () => {
+  assert.equal(similarityPct(0.65), 65);
+  assert.equal(similarityPct(0.746), 75);
+  assert.equal(similarityPct(1.0000001), 100);
+  assert.equal(similarityPct(-0.02), 0);
 });

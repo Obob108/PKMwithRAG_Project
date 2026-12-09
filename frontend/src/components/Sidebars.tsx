@@ -7,7 +7,7 @@ import { highlightParts, searchNotes, sharedTerms } from "../lib/text.ts";
 import type { LinkIndex, OutlineItem } from "../lib/text.ts";
 import type { Folder, LocalNote } from "../lib/types.ts";
 import type { LeftTab, RightTab } from "../lib/ui.ts";
-import { relevance, RELEVANCE_LABEL } from "../lib/graphModel.ts";
+import { relevance, RELEVANCE_LABEL, similarityPct } from "../lib/graphModel.ts";
 
 const icon = (n: LocalNote) => <Icon name={n.source === "pdf" ? "pdf" : "note"} size={15} className={"note-icon " + n.source} />;
 
@@ -457,8 +457,9 @@ function LinksPanel(p: RightProps) {
   const scoreBadge = (r: RelatedItem) => (
     <button className={"badge badge-btn" + (explainId === r.note_id && pinned ? " on" : "") + (relevance(r.semantic_score ?? 0) === "duplicate" ? " warn" : "")}
             aria-expanded={explainId === r.note_id}
-            title={`Độ tương đồng (cosine) ${(r.semantic_score ?? 0).toFixed(2)}. Vì sao gợi ý? (bấm để ghim)`} onClick={() => togglePin(r.note_id)}>
-      {RELEVANCE_LABEL[relevance(r.semantic_score ?? 0)]}
+            title={`Giống ${similarityPct(r.semantic_score ?? 0)}% về nội dung (${RELEVANCE_LABEL[relevance(r.semantic_score ?? 0)].toLowerCase()}). Vì sao gợi ý? (bấm để ghim)`}
+            onClick={() => togglePin(r.note_id)}>
+      {similarityPct(r.semantic_score ?? 0)}%
     </button>
   );
   const withExplain = (r: RelatedItem, row: ReactNode) => (
@@ -532,13 +533,13 @@ function ExplainBox({ data, thisTitle }: { data: LinkExplanation | "error" | und
         const terms = sharedTerms(pr.this.text, pr.other.text);
         return (
           <div key={`${pr.this.chunk_id}-${pr.other.chunk_id}`} className="explain-pair">
-            <div className="explain-score" title="Độ tương đồng cosine giữa embedding của hai đoạn">cosine {pr.score.toFixed(2)}</div>
+            <div className="explain-score" title="Mức giống nhau về nghĩa giữa hai đoạn">Giống {similarityPct(pr.score)}%</div>
             <ExplainSideView label={thisTitle} side={pr.this} terms={terms} />
             <ExplainSideView label={data.other_title} side={pr.other} terms={terms} />
           </div>
         );
       })}
-      <div className="muted small">Chữ tô màu: từ có ở cả hai đoạn. Cosine đo độ giống về nghĩa, nên hai đoạn vẫn có thể giống nhau khi ít trùng từ.</div>
+      <div className="muted small">Chữ tô màu: từ có ở cả hai đoạn. % là độ giống về nghĩa chứ không phải tỉ lệ chữ trùng, nên hai đoạn vẫn có thể giống nhau khi ít trùng từ.</div>
     </div>
   );
 }

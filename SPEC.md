@@ -38,7 +38,9 @@ Chỉ cập nhật cạnh của phần thay đổi, không tính lại toàn b�
 1. Embed câu hỏi, top-8 chunk theo vector → danh sách A.
 2. Mở rộng 1-hop từ A qua links: semantic → chunk láng giềng; wiki → 2 chunk của ghi chú đích
    giống câu hỏi nhất. Xếp hạng theo (điểm chunk gốc × điểm cạnh) → danh sách B.
-3. Gộp A và B bằng RRF (k=60), lấy top-5 làm ngữ cảnh.
+3. Gộp A và B, lấy top-5 làm ngữ cảnh. Ứng dụng dùng chế độ supplement (giữ thứ tự vector, dành ≤ CHAT_GRAPH_SLOTS chỗ
+   cuối, mặc định 1, cho ứng viên đồ thị); RRF (k=60) chỉ còn trong bộ đánh giá để so sánh. /chat mặc định vector thuần
+   (CHAT_USE_GRAPH=false), người dùng bật "Bổ sung ngữ cảnh từ liên kết (thử nghiệm)" trong khung hỏi đáp.
 4. Prompt: chỉ trả lời từ ngữ cảnh, đánh dấu nguồn [1] [2], trả lời theo ngôn ngữ câu hỏi,
    nói rõ nếu không đủ thông tin.
 5. API trả về câu trả lời + nguồn (ghi chú, chunk, trực tiếp hay qua liên kết).
@@ -91,8 +93,9 @@ Bố cục kiểu Obsidian desktop, co lại thành ngăn kéo trên điện tho
   mở ứng dụng (không lưu trạng thái mở), chỉ mở khi người dùng bấm và giữ mở đến khi họ tự đóng.
 - Sidebar trái: Tệp (cây thư mục một cấp: tạo/đổi tên/xóa, kéo thả ghi chú vào/ra thư mục, kéo file từ máy thả vào thư mục để tải lên; sắp xếp, lọc theo thẻ), Tìm kiếm (từ khóa trên máy + tìm ngữ nghĩa qua API), Thẻ.
 - Sidebar phải: Liên kết (backlink, liên kết đi, [[chưa tạo]], ghi chú liên quan tự động kèm điểm và nút ✓ chấp nhận / ✗ bỏ qua,
-  mục "Đã bỏ qua" có nút hoàn tác; di chuột vào gợi ý hoặc bấm ô % để xem lý do: tối đa 3 cặp đoạn giống nhất kèm cosine,
-  tô màu từ chung), Dàn ý, Hỏi đáp (nguồn bấm được). Gợi ý bị bỏ qua không hiện lại trong gợi ý, graph và không được
+  mục "Đã bỏ qua" có nút hoàn tác; di chuột vào gợi ý hoặc bấm ô % để xem lý do: tối đa 3 cặp đoạn giống nhất kèm % độ
+  tương đồng, tô màu từ chung). Mọi chỗ hiện điểm cho người dùng đều là "% độ tương đồng" = round(cosine × 100) (τ = 0.65 ↔ 65%),
+  không hiện số cosine thô; mức chữ (Rất liên quan / Liên quan / Hơi liên quan / Có thể trùng) nằm trong chú thích khi rê chuột), Dàn ý, Hỏi đáp (nguồn bấm được). Gợi ý bị bỏ qua không hiện lại trong gợi ý, graph và không được
   dùng để mở rộng 1-hop khi truy hồi; gợi ý đã chấp nhận vẽ đậm trong graph và luôn hiện bất kể thanh trượt ngưỡng.
 - Tab: ghi chú, PDF gốc, Graph view. Editor: soạn / xem / chia đôi, thanh định dạng, tự hoàn thành [[, #thẻ, callout, bảng,
   việc cần làm; đổi tên ghi chú tự cập nhật [[liên kết]] ở ghi chú khác. Thanh trạng thái: đồng bộ trực tiếp/ngoại tuyến, số thay đổi chờ,
@@ -107,10 +110,10 @@ Bố cục kiểu Obsidian desktop, co lại thành ngăn kéo trên điện tho
   · Mật độ liên kết AI: người dùng chọn Ít / Vừa / Nhiều (kèm số liên kết mỗi mức) thay vì nhập ngưỡng cosine. Mốc tính theo
     phân vị điểm của chính kho ghi chú: Ít = 25% cạnh mạnh nhất (phân vị 75), Vừa = 50% (trung vị), Nhiều = mọi cạnh đã lưu
     (≥ LINK_THRESHOLD lúc lập chỉ mục). Lý do: cosine phụ thuộc mô hình embedding và mức đồng chủ đề của kho nên một số cố
-    định (vd 0.75) không có nghĩa ổn định. Gợi ý đã ✓ luôn hiện ở mọi mức. Ngưỡng cosine thô vẫn chỉnh được trong mục
-    “Nâng cao” (dùng khi thử nghiệm/báo cáo). Kho mẫu: Ít ≥ 0.74 → 26 cạnh, Vừa ≥ 0.70 → 51, Nhiều ≥ 0.65 → 101.
+    định (vd 0.75) không có nghĩa ổn định. Gợi ý đã ✓ luôn hiện ở mọi mức. Ngưỡng vẫn chỉnh được trong mục “Nâng cao”
+    (hiện dưới dạng %, dùng khi thử nghiệm/báo cáo). Kho mẫu: Ít ≥ 0.74 → 26 cạnh, Vừa ≥ 0.70 → 51, Nhiều ≥ 0.65 → 101.
   · Rê chuột → nút và láng giềng sáng; bấm một lần → bảng xem trước (thư mục + đổi thư mục, thẻ, đoạn đầu nội dung, danh sách
-    láng giềng kèm loại liên kết, ✓ và % giống nhau); bấm đúp hoặc “Mở ghi chú” → mở; ghi chú từ PDF có nút “Mở PDF”.
+    láng giềng kèm loại liên kết, ✓ và % độ tương đồng); bấm đúp hoặc “Mở ghi chú” → mở; ghi chú từ PDF có nút “Mở PDF”.
   · Graph cục bộ: chỉ lân cận của ghi chú đang chọn/đang mở, độ sâu 1–3 bước.
 - PDF đọc từ link (2/12): nút "🔗 PDF" trên thanh ghi chú hoặc lệnh "Ghi chú mới đọc PDF từ link" (bảng lệnh, hộp thoại Tải lên).
   CHỈ LƯU LINK trong frontmatter của ghi chú (`pdf: https://...`), file KHÔNG đi qua và KHÔNG lưu trên máy chủ (khác với PDF
@@ -235,7 +238,8 @@ Ghi chú thiết kế:
   ghi chú không liên quan vẫn giống nhau → liên kết giả. Ghi chú cũ cần `python scripts/reindex.py --user <tên>`.
 - Graph view: gom cụm theo thư mục (mỗi thư mục một tâm trên vòng tròn), cạnh khác thư mục dài + yếu + mờ, nhãn không
   đè nhãn/nút, tiêu đề và thẻ đọc từ frontmatter, mức liên quan bằng chữ (Rất liên quan ≥ 0.75, Liên quan ≥ 0.70,
-  Hơi liên quan, "Có thể trùng" ≥ 0.97) thay cho "giống 69%", chân bảng ghi "Đang hiện x/y ghi chú · n chưa có liên kết".
+  Hơi liên quan, "Có thể trùng" ≥ 0.97). (9/12: ô điểm đổi lại thành "% độ tương đồng" = round(cosine × 100), mức chữ chuyển
+  vào chú thích; xem mục 7), chân bảng ghi "Đang hiện x/y ghi chú · n chưa có liên kết".
 - Hết connection pool khi tải nhiều file: lập chỉ mục chạy trong hàng đợi riêng (1 luồng) thay vì giữ luồng của server;
   frontend hỏi trạng thái lập chỉ mục bằng MỘT request mỗi 4 giây (trước: mỗi ghi chú một request mỗi 3 giây).
   Thông báo tải lên tổng kết số file lỗi và lý do.

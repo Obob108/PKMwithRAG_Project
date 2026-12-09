@@ -4,7 +4,7 @@ import type { KeyboardEvent } from "react";
 import type { HttpApi } from "../lib/api.ts";
 import {
   boundsOf, buildView, createSim, DENSITY_HINT, DENSITY_LABEL, densityCutoffs, folderColors, folderKey, hitTest,
-  highlightSet, isSettled, matchNodes, NO_FOLDER_COLOR, placeLabels, relevance, RELEVANCE_LABEL, stepSim,
+  highlightSet, isSettled, matchNodes, NO_FOLDER_COLOR, placeLabels, relevance, RELEVANCE_LABEL, similarityPct, stepSim,
 } from "../lib/graphModel.ts";
 import type { Density, GEdge, GNode, GraphData, SearchMode, Sim, SimNode } from "../lib/graphModel.ts";
 import { displayTitle, extractTags } from "../lib/text.ts";
@@ -739,13 +739,13 @@ export default function GraphView(p: Props) {
                          }}>
                   <summary className="muted small">Nâng cao</summary>
                   <label className="slider">
-                    <span>Độ tương đồng cosine tối thiểu: <b>{customScore.toFixed(2)}</b></span>
+                    <span>Độ tương đồng tối thiểu: <b>{similarityPct(customScore)}%</b></span>
                     <input type="range" min={scoreRange.lo} max={scoreRange.hi} step={0.01} value={customScore}
                            onChange={(e) => setCustomScore(Number(e.target.value))} />
                   </label>
                   <div className="muted small">
-                    Mốc tự tính: Ít ≥ {cutoffs.few.toFixed(2)} · Vừa ≥ {cutoffs.mid.toFixed(2)} · Nhiều = mọi cạnh đã lưu
-                    (≥ {scoreRange.lo.toFixed(2)}). Đóng mục này để quay lại chọn theo mức.
+                    Mốc tự tính: Ít ≥ {similarityPct(cutoffs.few)}% · Vừa ≥ {similarityPct(cutoffs.mid)}% · Nhiều = mọi cạnh đã lưu
+                    (≥ {similarityPct(scoreRange.lo)}%). Đóng mục này để quay lại chọn theo mức.
                   </div>
                 </details>
               )}
@@ -857,9 +857,9 @@ export default function GraphView(p: Props) {
                   <button onClick={() => goTo(n.id)}>
                     <span className="dot" style={{ background: colorOf(n) }} /> <span className="nl-title">{n.title}</span>
                     <span className={"badge" + (edge.semantic_score !== null && relevance(edge.semantic_score) === "duplicate" ? " warn" : "")}
-                          title={edge.semantic_score !== null ? `Độ tương đồng nội dung (cosine) ${edge.semantic_score.toFixed(2)}${edge.accepted ? ", bạn đã xác nhận ✓" : ""}` : "Liên kết bạn tự tạo bằng [[…]]"}>
+                          title={edge.semantic_score !== null ? `Giống ${similarityPct(edge.semantic_score)}% về nội dung (${RELEVANCE_LABEL[relevance(edge.semantic_score)].toLowerCase()})${edge.accepted ? ", bạn đã xác nhận ✓" : ""}` : "Liên kết bạn tự tạo bằng [[…]]"}>
                       {edge.wiki ? "[[ ]]" : ""}{edge.wiki && edge.semantic_score !== null ? " · " : ""}
-                      {edge.semantic_score !== null ? `${edge.accepted ? "✓ " : ""}${RELEVANCE_LABEL[relevance(edge.semantic_score)]}` : ""}
+                      {edge.semantic_score !== null ? `${edge.accepted ? "✓ " : ""}${similarityPct(edge.semantic_score)}%` : ""}
                     </span>
                   </button>
                 </li>

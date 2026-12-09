@@ -315,7 +315,7 @@ export function placeLabels(boxes: [number, number, number, number][], force: bo
   return out;
 }
 
-// ---------------------------------------------------------------- mức liên quan (thay cho "giống 69%")
+// ---------------------------------------------------------------- mức liên quan + % độ tương đồng
 export type Relevance = "duplicate" | "high" | "mid" | "low";
 export const RELEVANCE_LABEL: Record<Relevance, string> = {
   duplicate: "Có thể trùng", high: "Rất liên quan", mid: "Liên quan", low: "Hơi liên quan",
@@ -328,6 +328,14 @@ export function relevance(score: number): Relevance {
   if (score >= 0.75) return "high";
   if (score >= 0.7) return "mid";
   return "low";
+}
+
+/** Cosine (0..1) → "% độ tương đồng" hiển thị cho người dùng: làm tròn cosine × 100, không hiệu chỉnh thêm,
+ *  để con số trên giao diện khớp đúng ngưỡng τ trong báo cáo (τ = 0.65 ↔ 65%). Lưu ý khi giải thích: đây là độ
+ *  giống về NGHĨA giữa hai đoạn, không phải tỉ lệ chữ trùng; với BGE-m3 hai đoạn không liên quan vẫn ≈ 37%,
+ *  nên gợi ý chỉ được tạo từ 65% trở lên. Số âm (hiếm) tính là 0%. */
+export function similarityPct(score: number): number {
+  return Math.round(Math.min(1, Math.max(0, score)) * 100);
 }
 
 export function isSettled(sim: Sim): boolean {
