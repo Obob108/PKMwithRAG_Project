@@ -116,8 +116,11 @@ Bố cục kiểu Obsidian desktop, co lại thành ngăn kéo trên điện tho
     link, Hướng dẫn, Cài đặt — mỗi icon gọi đúng lệnh có sẵn.
   · Cửa sổ chính chứa toàn bộ không gian làm việc cũ (thanh bên, tab, editor, graph...): thanh tiêu đề (tên tab đang mở,
     thu nhỏ / phóng to / đóng = thu xuống thanh tác vụ), thanh "Địa chỉ" dạng Read. Feel. Write. › thư mục › ghi chú.
-  · Thanh tác vụ: nút Bắt đầu (menu chứa mọi lệnh của bảng lệnh + tên người dùng, trạng thái đồng bộ), nút cửa sổ, khay
-    đồng bộ + đồng hồ. Mở lệnh / ghi chú / hộp thoại khi cửa sổ đang thu nhỏ thì cửa sổ tự hiện lại.
+  · Thanh tác vụ: nút Bắt đầu (menu chứa mọi lệnh, chia nhóm Ghi chú / Thêm & hỏi / Hiển thị / Hệ thống, kèm tên người
+    dùng và trạng thái đồng bộ; Đăng xuất tô đỏ và hỏi lại nếu còn thay đổi chưa đồng bộ), nút cửa sổ, khay đồng bộ + đồng hồ.
+    Menu người dùng ở góc thanh tab đã bỏ (gộp vào Bắt đầu); hàng nút ở đầu thanh bên trái đã bỏ — 4 nút hay dùng (Ghi chú
+    mới, Mở nhanh, Graph, Tải lên) nằm cạnh ô Địa chỉ; Hỏi đáp = chú cá, Đồng bộ = khay, Cài đặt/Bảng lệnh = Bắt đầu, Ctrl+,
+    / Ctrl+P. Mở lệnh / ghi chú / hộp thoại khi cửa sổ đang thu nhỏ thì cửa sổ tự hiện lại.
   · Trang chủ kiểu "Máy của tôi": lời chào, lối tắt và ghi chú gần đây dạng icon tệp, khung "Mẩu nhỏ hôm nay".
   · Điện thoại: cửa sổ kín màn hình, không có icon desktop (dùng menu Bắt đầu), thanh tác vụ ở dưới.
   · Trang quản trị nằm trong một cửa sổ trên cùng nền đại dương.

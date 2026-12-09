@@ -3,7 +3,7 @@ import { Icon } from "./components/Icons.tsx";
 import type { PointerEvent as RPointerEvent, ReactNode } from "react";
 import AdminPage from "./components/AdminPage.tsx";
 import AuthScreen from "./components/AuthScreen.tsx";
-import { StatusBar, TabBar, Toolbar, UserMenu } from "./components/Chrome.tsx";
+import { StatusBar, TabBar } from "./components/Chrome.tsx";
 import Home from "./components/Home.tsx";
 import type { TabView } from "./components/Chrome.tsx";
 import EditorPane from "./components/EditorPane.tsx";
@@ -539,23 +539,30 @@ function Workspace({ session, onLogout, live, demo }: {
   }, [live, engine]);
   const openChat = useCallback(() => setUi({ chatOpen: true }), [setUi]);
 
+  // Đăng xuất (menu Bắt đầu, cài đặt): còn thay đổi chưa đồng bộ thì hỏi lại trước, vì đăng xuất xóa bản lưu trên trình duyệt.
+  const logoutChecked = useCallback(() => {
+    const pending = engine.pendingCount();
+    if (demo || pending === 0 || confirm(
+      `Còn ${pending} thay đổi chưa đồng bộ lên máy chủ. Đăng xuất sẽ xóa bản lưu trên trình duyệt này và MẤT các thay đổi đó. Vẫn đăng xuất?`,
+    )) onLogout();
+  }, [engine, demo, onLogout]);
   const commands = useMemo(() => [
-    { name: "Ghi chú mới", hint: "Ctrl+N", run: () => newNote() },
+    { name: "Ghi chú mới", hint: "Ctrl+N", group: "Ghi chú", run: () => newNote() },
     { name: "Mở nhanh ghi chú", hint: "Ctrl+O", run: () => setDialog("switcher") },
     { name: "Mở Graph view", hint: "Ctrl+G", run: openGraph },
-    { name: "Chuyển chế độ chỉnh sửa / xem", hint: "Ctrl+E", run: toggleMode },
-    { name: "Chế độ chia đôi (soạn + xem)", hint: "", run: () => setUi({ mode: "split" }) },
-    { name: "Tải lên file .md / .pdf", hint: "", run: () => requestUpload() },
+    { name: "Tìm kiếm trong tất cả ghi chú", hint: "", run: () => setUi({ leftOpen: true, leftTab: "search" as LeftTab }) },
+    { name: "Tải lên file .md / .pdf", hint: "", group: "Thêm & hỏi", run: () => requestUpload() },
     { name: "Ghi chú mới đọc PDF từ link (không lưu file)", hint: "", run: () => setDialog("pdflink") },
     { name: "Hỏi đáp trên ghi chú", hint: "", run: openChat },
+    { name: "Chuyển chế độ chỉnh sửa / xem", hint: "Ctrl+E", group: "Hiển thị", run: toggleMode },
+    { name: "Chế độ chia đôi (soạn + xem)", hint: "", run: () => setUi({ mode: "split" }) },
     { name: "Bật/tắt thanh bên trái", hint: "", run: () => setUi({ leftOpen: !ui.leftOpen }) },
     { name: "Bật/tắt thanh bên phải", hint: "", run: () => setUi({ rightOpen: !ui.rightOpen }) },
-    { name: "Tìm kiếm trong tất cả ghi chú", hint: "", run: () => setUi({ leftOpen: true, leftTab: "search" as LeftTab }) },
-    { name: "Đồng bộ ngay", hint: "", run: syncNow },
     { name: ui.theme === "dark" ? "Chuyển giao diện sáng" : "Chuyển giao diện tối", hint: "", run: () => setUi({ theme: ui.theme === "dark" ? "light" : "dark" }) },
+    { name: "Đồng bộ ngay", hint: "", group: "Hệ thống", run: syncNow },
     { name: "Cài đặt", hint: "Ctrl+,", run: () => setDialog("settings") },
-    { name: demo ? "Đăng nhập / Đăng ký" : "Đăng xuất", hint: "", run: onLogout },
-  ], [newNote, openGraph, toggleMode, openChat, setUi, syncNow, ui.leftOpen, ui.rightOpen, ui.theme, onLogout, requestUpload, demo]);
+    { name: demo ? "Đăng nhập / Đăng ký" : "Đăng xuất", hint: "", danger: !demo, run: logoutChecked },
+  ], [newNote, openGraph, toggleMode, openChat, setUi, syncNow, ui.leftOpen, ui.rightOpen, ui.theme, logoutChecked, requestUpload, demo]);
 
   // ---------------------------------------------------------------- phím tắt
   useEffect(() => {
@@ -623,23 +630,18 @@ function Workspace({ session, onLogout, live, demo }: {
     />
   );
 
-  const logoutChecked = () => {
-    const pending = engine.pendingCount();
-    if (demo || pending === 0 || confirm(
-      `Còn ${pending} thay đổi chưa đồng bộ lên máy chủ. Đăng xuất sẽ xóa bản lưu trên trình duyệt này và MẤT các thay đổi đó. Vẫn đăng xuất?`,
-    )) onLogout();
-  };
   const openGuide = () => {
     const n = notes.find((x) => x.title === START_TITLE);
     if (n) openKey(n.key);
   };
-  const quickTools = !narrow && (
-    <div className="quick-tools">
+  // Cụm nút hay dùng nằm cạnh ô "Địa chỉ" của cửa sổ (thay cho hàng nút đầu thanh bên trái).
+  const addressTools = (
+    <>
       <button className="tool-btn" title="Ghi chú mới (Ctrl+N)" aria-label="Ghi chú mới" onClick={() => newNote()}><Icon name="new" /></button>
       <button className="tool-btn" title="Mở nhanh (Ctrl+O)" aria-label="Mở nhanh" onClick={() => setDialog("switcher")}><Icon name="search" /></button>
       <button className={"tool-btn" + (active?.kind === "graph" ? " active" : "")} title="Graph view (Ctrl+G)" aria-label="Graph view" onClick={openGraph}><Icon name="graph" /></button>
-      <button className="tool-btn" title="Hỏi đáp trên ghi chú" aria-label="Hỏi đáp" onClick={openChat}><Icon name="chat" /></button>
-    </div>
+      <button className="tool-btn" title="Tải lên file .md / .pdf" aria-label="Tải lên" onClick={() => requestUpload()}><Icon name="upload" /></button>
+    </>
   );
 
   // ---------------------------------------------------------------- vỏ RFW 96: cửa sổ, icon desktop, thanh tác vụ
@@ -679,7 +681,7 @@ function Workspace({ session, onLogout, live, demo }: {
       {!narrow && <DesktopIcons items={deskItems} />}
       {!narrow && <Mascot className="desk-mascot" size={72} />}
       <OsWindow title={winTitle} icon={active?.kind === "graph" ? "graph" : active?.kind === "pdf" ? "pdf" : active ? "note" : "computer"}
-                address={address} max={ui.winMax} minimized={winMin} compact={narrow}
+                address={address} tools={addressTools} max={ui.winMax} minimized={winMin} compact={narrow}
                 onMinimize={() => setWinMin(true)} onToggleMax={() => setUi({ winMax: !ui.winMax })}>
     <div className={"app" + (narrow ? " narrow" : "") + (demo ? " demo" : "")}>
       {demo && <DemoBanner onAuth={demo.onAuth} onGuide={openGuide} compact={narrow} />}
@@ -688,12 +690,6 @@ function Workspace({ session, onLogout, live, demo }: {
           <>
             <div className="side-wrap left" style={narrow ? undefined : { width: ui.leftW }}>
               <div className="left-col">
-                <Toolbar
-                  graphActive={active?.kind === "graph"} live={live.state}
-                  onNew={() => newNote()} onSwitcher={() => setDialog("switcher")} onGraph={openGraph}
-                  onUpload={() => requestUpload()} onChat={openChat} onPalette={() => setDialog("palette")}
-                  onSync={syncNow} onSettings={() => setDialog("settings")}
-                />
                 {leftEl}
               </div>
             </div>
@@ -704,15 +700,7 @@ function Workspace({ session, onLogout, live, demo }: {
           <TabBar
             tabs={tabViews} activeId={activeId} onSelect={setActiveId} onClose={closeTab} onNew={() => newNote()}
             onToggleRight={() => setUi({ rightOpen: !ui.rightOpen })} rightOpen={ui.rightOpen}
-            leftOpen={ui.leftOpen} onToggleLeft={() => setUi({ leftOpen: !ui.leftOpen })} quickTools={quickTools}
-            user={
-              <UserMenu
-                username={session.username} live={live.state} pending={engine.pendingCount()} theme={ui.theme} compact={narrow}
-                onSettings={() => setDialog("settings")} onSync={syncNow}
-                onToggleTheme={() => setUi({ theme: ui.theme === "dark" ? "light" : "dark" })} onLogout={logoutChecked}
-                logoutLabel={demo ? "Đăng nhập / Đăng ký" : undefined}
-              />
-            }
+            leftOpen={ui.leftOpen} onToggleLeft={() => setUi({ leftOpen: !ui.leftOpen })}
           />
           <div className="content">
             {tabs.length === 0 && (

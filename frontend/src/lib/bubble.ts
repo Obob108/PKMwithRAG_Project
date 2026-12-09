@@ -18,9 +18,11 @@ export function defaultFish(vw: number, vh: number): Pt {
   return { x: vw - FISH_R - 18, y: vh - FISH_R - 48 };
 }
 
-/** Giữ con cá nằm trọn trong màn hình. */
+const TASKBAR_H = 44;           // thanh tác vụ nằm trên con cá (để menu Bắt đầu không bị cá che)
+
+/** Giữ con cá nằm trọn trong màn hình và phía trên thanh tác vụ. */
 export function clampFish(p: Pt, vw: number, vh: number): Pt {
-  return { x: clamp(p.x, FISH_R + MARGIN, vw - FISH_R - MARGIN), y: clamp(p.y, FISH_R + MARGIN, vh - FISH_R - MARGIN) };
+  return { x: clamp(p.x, FISH_R + MARGIN, vw - FISH_R - MARGIN), y: clamp(p.y, FISH_R + MARGIN, vh - TASKBAR_H - FISH_R - MARGIN) };
 }
 
 /** Tỉ lệ lưu trong localStorage ↔ toạ độ px của khung nhìn hiện tại. */

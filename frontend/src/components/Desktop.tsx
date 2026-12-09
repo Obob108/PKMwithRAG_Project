@@ -1,7 +1,7 @@
 // Vỏ "Read. Feel. Write. · Ocean Edition": hình nền đại dương, icon trên desktop, cửa sổ chính có thanh tiêu đề, thanh tác vụ
 // (nút Bắt đầu, cửa sổ đang mở, trạng thái đồng bộ, đồng hồ) và màn hình khởi động. Chỉ là phần trình bày:
 // mọi chức năng vẫn nằm trong cửa sổ chính (Workspace), các icon / menu chỉ gọi lại đúng các lệnh có sẵn.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Mascot, PixelIcon } from "./PixelArt.tsx";
 import type { PixelName } from "./PixelArt.tsx";
@@ -64,8 +64,8 @@ export function DesktopIcons({ items }: { items: DesktopItem[] }) {
 }
 
 // ------------------------------------------------------------------ cửa sổ
-export function OsWindow({ title, icon, address, max, minimized, compact, onMinimize, onToggleMax, children }: {
-  title: string; icon: PixelName; address?: ReactNode; max: boolean; minimized: boolean; compact: boolean;
+export function OsWindow({ title, icon, address, tools, max, minimized, compact, onMinimize, onToggleMax, children }: {
+  title: string; icon: PixelName; address?: ReactNode; tools?: ReactNode; max: boolean; minimized: boolean; compact: boolean;
   onMinimize: () => void; onToggleMax: () => void; children: ReactNode;
 }) {
   return (
@@ -89,7 +89,11 @@ export function OsWindow({ title, icon, address, max, minimized, compact, onMini
         </span>
       </header>
       {address && !compact && (
-        <div className="os-address"><span className="os-address-label">Địa chỉ</span><div className="os-address-box">{address}</div></div>
+        <div className="os-address">
+          <span className="os-address-label">Địa chỉ</span>
+          <div className="os-address-box">{address}</div>
+          {tools && <div className="os-tools" role="toolbar" aria-label="Công cụ">{tools}</div>}
+        </div>
       )}
       <div className="os-body">{children}</div>
     </section>
@@ -97,7 +101,8 @@ export function OsWindow({ title, icon, address, max, minimized, compact, onMini
 }
 
 // ------------------------------------------------------------------ thanh tác vụ + menu Bắt đầu
-export interface StartCommand { name: string; hint: string; run: () => void }
+/** Lệnh trong menu Bắt đầu. `group`: tiêu đề nhóm hiện trước lệnh này; `danger`: tô đỏ (Đăng xuất). */
+export interface StartCommand { name: string; hint: string; group?: string; danger?: boolean; run: () => void }
 
 function useClock(): string {
   const fmt = () => new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
@@ -145,9 +150,12 @@ export function Taskbar({ username, live, pending, windowTitle, windowOpen, onWi
             </div>
             <div className="start-list">
               {commands.map((c) => (
-                <button key={c.name} role="menuitem" className="start-item" onClick={() => { setOpen(false); c.run(); }}>
-                  <span>{c.name}</span>{c.hint && <kbd>{c.hint}</kbd>}
-                </button>
+                <Fragment key={c.name}>
+                  {c.group && <div className="start-group" role="presentation">{c.group}</div>}
+                  <button role="menuitem" className={"start-item" + (c.danger ? " danger" : "")} onClick={() => { setOpen(false); c.run(); }}>
+                    <span>{c.name}</span>{c.hint && <kbd>{c.hint}</kbd>}
+                  </button>
+                </Fragment>
               ))}
             </div>
           </div>

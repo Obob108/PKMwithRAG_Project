@@ -1,44 +1,8 @@
-import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icons.tsx";
-import type { ReactNode } from "react";
 import type { LiveState } from "../lib/live.ts";
 import type { LocalNote } from "../lib/types.ts";
 
-// ------------------------------------------------------------------ Thanh công cụ ngang (đầu thanh bên trái)
-export interface ToolbarProps {
-  graphActive: boolean;
-  onNew: () => void;
-  onSwitcher: () => void;
-  onGraph: () => void;
-  onUpload: () => void;
-  onChat: () => void;
-  onPalette: () => void;
-  onSync: () => void;
-  onSettings: () => void;
-  live: LiveState;
-}
-
-const toolBtn = (icon: ReactNode, title: string, onClick: () => void, cls = "") => (
-  <button key={title} className={"tool-btn " + cls} title={title} aria-label={title} onClick={onClick}>{icon}</button>
-);
-
-export function Toolbar(p: ToolbarProps) {
-  return (
-    <nav className="toolbar" aria-label="Thanh công cụ">
-      {toolBtn(<Icon name="new" />, "Ghi chú mới (Ctrl+N)", p.onNew)}
-      {toolBtn(<Icon name="search" />, "Mở nhanh (Ctrl+O)", p.onSwitcher)}
-      {toolBtn(<Icon name="graph" />, "Graph view (Ctrl+G)", p.onGraph, p.graphActive ? "active" : "")}
-      {toolBtn(<Icon name="upload" />, "Tải lên file .md / .pdf", p.onUpload)}
-      {toolBtn(<Icon name="chat" />, "Hỏi đáp trên ghi chú", p.onChat)}
-      <span className="spacer" />
-      {toolBtn(<Icon name="command" />, "Bảng lệnh (Ctrl+P)", p.onPalette)}
-      {toolBtn(<Icon name="sync" />, p.live === "live" ? "Đã kết nối · bấm để đồng bộ ngay" : "Ngoại tuyến · bấm để thử đồng bộ", p.onSync, "sync " + p.live)}
-      {toolBtn(<Icon name="settings" />, "Cài đặt (Ctrl+,)", p.onSettings)}
-    </nav>
-  );
-}
-
-// ------------------------------------------------------------------ Người dùng (góc phải thanh tab)
+// ------------------------------------------------------------------ Avatar (menu Bắt đầu)
 const AVATAR_COLORS = ["#1b7fa6", "#3aa6c2", "#ff8a5c", "#f4978e", "#2f9e6e", "#2f9e8f", "#e0a33a", "#4f86c6"];
 
 /** Màu avatar cố định theo tên đăng nhập (cùng tên → cùng màu trên mọi thiết bị). */
@@ -51,64 +15,6 @@ export function avatarColor(name: string): string {
 export function initialOf(name: string): string {
   const ch = [...name.trim()][0] ?? "?";
   return ch.toLocaleUpperCase("vi");
-}
-
-interface UserMenuProps {
-  username: string;
-  live: LiveState;
-  pending: number;
-  theme: "dark" | "light";
-  compact: boolean; // điện thoại: chỉ hiện avatar
-  onSettings: () => void;
-  onSync: () => void;
-  onToggleTheme: () => void;
-  onLogout: () => void;
-  logoutLabel?: string; // bản demo: "Đăng nhập / Đăng ký" thay cho "Đăng xuất"
-}
-
-export function UserMenu(p: UserMenuProps) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
-  }, [open]);
-  const status = p.live === "live" ? (p.pending ? `Đang đồng bộ ${p.pending} thay đổi…` : "Đã đồng bộ")
-    : p.live === "connecting" ? "Đang kết nối…" : `Ngoại tuyến${p.pending ? ` · ${p.pending} thay đổi chờ gửi` : ""}`;
-  const item = (icon: ReactNode, label: string, run: () => void, cls = "") => (
-    <button role="menuitem" className={"menu-item " + cls} onClick={() => { setOpen(false); run(); }}>{icon}<span>{label}</span></button>
-  );
-  return (
-    <div className="user-menu" ref={ref}>
-      <button className={"user-chip" + (open ? " open" : "")} aria-haspopup="menu" aria-expanded={open}
-              title={`Đang đăng nhập: ${p.username}`} onClick={() => setOpen(!open)}>
-        <span className="avatar" style={{ background: avatarColor(p.username) }}>{initialOf(p.username)}</span>
-        {!p.compact && <span className="user-name">{p.username}</span>}
-        <span className={"presence " + p.live} aria-hidden />
-        {!p.compact && <span className="caret" aria-hidden>▾</span>}
-      </button>
-      {open && (
-        <div className="menu" role="menu">
-          <div className="menu-head">
-            <span className="avatar big" style={{ background: avatarColor(p.username) }}>{initialOf(p.username)}</span>
-            <div>
-              <div className="menu-name">{p.username}</div>
-              <div className={"muted small sync-text " + p.live}>● {status}</div>
-            </div>
-          </div>
-          {item(<Icon name="settings" size={16} />, "Cài đặt", p.onSettings)}
-          {item(<Icon name="sync" size={16} />, "Đồng bộ ngay", p.onSync)}
-          {item(<span className="menu-glyph">{p.theme === "dark" ? "☀" : "☾"}</span>, p.theme === "dark" ? "Giao diện sáng" : "Giao diện tối", p.onToggleTheme)}
-          <div className="menu-sep" />
-          {item(<span className="menu-glyph">⎋</span>, p.logoutLabel ?? "Đăng xuất", p.onLogout, p.logoutLabel ? "" : "danger")}
-        </div>
-      )}
-    </div>
-  );
 }
 
 // ------------------------------------------------------------------ Thanh tab
@@ -130,18 +36,14 @@ interface TabBarProps {
   rightOpen: boolean;
   leftOpen: boolean;
   onToggleLeft: () => void;
-  /** Công cụ rút gọn hiện cạnh nút ☰ khi thanh bên trái đang đóng. */
-  quickTools?: ReactNode;
-  user: ReactNode;
 }
 
-export function TabBar({ tabs, activeId, onSelect, onClose, onNew, onToggleRight, rightOpen, leftOpen, onToggleLeft, quickTools, user }: TabBarProps) {
+export function TabBar({ tabs, activeId, onSelect, onClose, onNew, onToggleRight, rightOpen, leftOpen, onToggleLeft }: TabBarProps) {
   const icon = (k: TabView["kind"]) => <Icon name={k === "graph" ? "graph" : k === "pdf" ? "pdf" : "note"} size={15} />;
   return (
     <div className="tabbar" role="tablist">
       <button className={"tool-btn" + (leftOpen ? " active" : "")} title="Bật/tắt thanh bên trái" aria-label="Bật/tắt thanh bên trái"
               onClick={onToggleLeft}><Icon name="menu" /></button>
-      {!leftOpen && quickTools}
       <div className="tabs-scroll">
         {tabs.map((t) => (
           <div key={t.id} role="tab" aria-selected={t.id === activeId}
@@ -158,7 +60,6 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, onToggleRight
         <button className="tab-new" title="Ghi chú mới" aria-label="Ghi chú mới" onClick={onNew}><Icon name="plus" size={16} /></button>
       </div>
       <button className={"tool-btn" + (rightOpen ? " active" : "")} title="Bật/tắt thanh bên phải" aria-label="Bật/tắt thanh bên phải" onClick={onToggleRight}><Icon name="panel" /></button>
-      {user}
     </div>
   );
 }

@@ -9,7 +9,7 @@ test("fish starts bottom-right and never leaves the screen", () => {
   const p = toPx(null, 1280, 800);
   assert.ok(p.x > 1180 && p.y > 700);
   const c = clampFish({ x: -50, y: 5000 }, 1280, 800);
-  assert.ok(c.x >= FISH_R && c.y <= 800 - FISH_R);
+  assert.ok(c.x >= FISH_R && c.y <= 800 - 44 - FISH_R, "never under the taskbar");
 });
 
 test("saved position is a fraction, so it survives a window resize", () => {
