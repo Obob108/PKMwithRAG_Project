@@ -95,8 +95,32 @@ Bố cục kiểu Obsidian desktop, co lại thành ngăn kéo trên điện tho
 - Sidebar phải: Liên kết (backlink, liên kết đi, [[chưa tạo]], ghi chú liên quan tự động kèm điểm và nút ✓ chấp nhận / ✗ bỏ qua,
   mục "Đã bỏ qua" có nút hoàn tác; di chuột vào gợi ý hoặc bấm ô % để xem lý do: tối đa 3 cặp đoạn giống nhất kèm % độ
   tương đồng, tô màu từ chung). Mọi chỗ hiện điểm cho người dùng đều là "% độ tương đồng" = round(cosine × 100) (τ = 0.65 ↔ 65%),
-  không hiện số cosine thô; mức chữ (Rất liên quan / Liên quan / Hơi liên quan / Có thể trùng) nằm trong chú thích khi rê chuột), Dàn ý, Hỏi đáp (nguồn bấm được). Gợi ý bị bỏ qua không hiện lại trong gợi ý, graph và không được
+  không hiện số cosine thô; mức chữ (Rất liên quan / Liên quan / Hơi liên quan / Có thể trùng) nằm trong chú thích khi rê chuột), Dàn ý. Gợi ý bị bỏ qua không hiện lại trong gợi ý, graph và không được
   dùng để mở rộng 1-hop khi truy hồi; gợi ý đã chấp nhận vẽ đậm trong graph và luôn hiện bất kể thanh trượt ngưỡng.
+- Hỏi đáp (9/12): chú cá pixel nổi trên màn hình thay cho tab Hỏi đáp ở thanh phải (components/ChatBubble.tsx, vị trí tính trong
+  lib/bubble.ts, có test). Kéo con cá đi đâu cũng được (chuột, ngón tay; phím mũi tên khi đang chọn), vị trí lưu theo tỉ lệ
+  màn hình nên đổi cỡ cửa sổ / xoay điện thoại vẫn đúng chỗ. Bấm (không kéo) thì mở khung "Hỏi đáp cùng cá nhỏ" ngay cạnh con
+  cá, về phía còn chỗ: màn hình rộng mở sang trái/phải, điện thoại mở lên trên/xuống dưới, không tràn màn hình; kéo thanh tiêu
+  đề khung chat di chuyển cả hai. Esc / ✕ đóng. Cá bơi nhanh + sủi bọt khi đang chờ trả lời, chấm đỏ khi có câu trả lời mới.
+  Nguồn trong câu trả lời bấm được để mở ghi chú.
+- Giao diện "Read. Feel. Write. · Ocean Edition" (9/12, áp cho mọi màn trừ đăng nhập/đăng ký): phong cách hệ điều hành thập niên 90, chủ
+  đề đại dương, tông biển nhạt (thân cửa sổ màu cát kem, xanh ngọc nhạt, điểm nhấn san hô; tối = biển đêm dịu). Font pixel
+  VT323 (có tiếng Việt, đóng gói qua @fontsource nên chạy ngoại tuyến) chỉ cho tiêu đề lớn, chữ thường vẫn Segoe UI/Roboto.
+  · Tên hiển thị trên giao diện là "Read. Feel. Write." (màn khởi động, menu Bắt đầu, thanh Địa chỉ, trang quản trị).
+  · Linh vật: chú thỏ biển mặc áo thủy thủ, vẽ pixel tự thiết kế (lib/pixelIcons.ts: MASCOT), luôn nhún nhảy tại chỗ
+    (co giãn khi bật/chạm đất, tai rung, bóng dưới chân thu nhỏ khi bật cao); bấm vào thì nhảy lộn một vòng và nói một câu.
+    Có ở màn khởi động, trên bãi cát của desktop (ẩn khi cửa sổ phóng to) và đầu trang chủ (thấy được cả trên điện thoại).
+  · Màn khởi động: máy tính pixel + cá + thỏ, chữ "Read. Feel. Write.", thanh tiến trình (lần đầu mỗi phiên ~1,2 s, sau đó chỉ khi còn đang tải).
+  · Desktop: hình nền đại dương (tia nắng, cá pixel bơi, bong bóng, cát + rong biển); hai cột icon pixel tự vẽ
+    (lib/pixelIcons.ts, lưới 16×16, có test): Ghi chú mới, Ghi chú của tôi, Tìm kiếm, Graph view, Hỏi đáp, Tải lên, PDF từ
+    link, Hướng dẫn, Cài đặt — mỗi icon gọi đúng lệnh có sẵn.
+  · Cửa sổ chính chứa toàn bộ không gian làm việc cũ (thanh bên, tab, editor, graph...): thanh tiêu đề (tên tab đang mở,
+    thu nhỏ / phóng to / đóng = thu xuống thanh tác vụ), thanh "Địa chỉ" dạng Read. Feel. Write. › thư mục › ghi chú.
+  · Thanh tác vụ: nút Bắt đầu (menu chứa mọi lệnh của bảng lệnh + tên người dùng, trạng thái đồng bộ), nút cửa sổ, khay
+    đồng bộ + đồng hồ. Mở lệnh / ghi chú / hộp thoại khi cửa sổ đang thu nhỏ thì cửa sổ tự hiện lại.
+  · Trang chủ kiểu "Máy của tôi": lời chào, lối tắt và ghi chú gần đây dạng icon tệp, khung "Mẩu nhỏ hôm nay".
+  · Điện thoại: cửa sổ kín màn hình, không có icon desktop (dùng menu Bắt đầu), thanh tác vụ ở dưới.
+  · Trang quản trị nằm trong một cửa sổ trên cùng nền đại dương.
 - Tab: ghi chú, PDF gốc, Graph view. Editor: soạn / xem / chia đôi, thanh định dạng, tự hoàn thành [[, #thẻ, callout, bảng,
   việc cần làm; đổi tên ghi chú tự cập nhật [[liên kết]] ở ghi chú khác. Thanh trạng thái: đồng bộ trực tiếp/ngoại tuyến, số thay đổi chờ,
   trạng thái lập chỉ mục, phiên bản, xung đột, số từ.

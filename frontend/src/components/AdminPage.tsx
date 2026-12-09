@@ -5,6 +5,8 @@ import { adminApi } from "../lib/api.ts";
 import type { AdminUser, FailedNote, Session } from "../lib/api.ts";
 import { ApiError, NetworkError } from "../lib/types.ts";
 import { applyTheme, loadUi } from "../lib/ui.ts";
+import { OceanWallpaper } from "./Desktop.tsx";
+import { PixelIcon } from "./PixelArt.tsx";
 
 function errText(e: unknown): string {
   if (e instanceof ApiError) return e.detail;
@@ -58,6 +60,14 @@ export default function AdminPage({ session, onLogout }: { session: Session; onL
   };
 
   return (
+    <div className="desktop no-taskbar">
+      <OceanWallpaper />
+      <section className="os-window main-window admin-window" aria-label="Quản trị Read. Feel. Write.">
+        <header className="os-title">
+          <PixelIcon name="settings" size={20} />
+          <span className="os-title-text">Quản trị · Read. Feel. Write.</span>
+        </header>
+        <div className="os-body">
     <div className="admin-page">
       <header className="admin-header">
         <h1>Quản trị</h1>
@@ -131,6 +141,9 @@ export default function AdminPage({ session, onLogout }: { session: Session; onL
             </table>
           </div>
         )}
+      </section>
+    </div>
+        </div>
       </section>
     </div>
   );

@@ -10,7 +10,11 @@ import EditorPane from "./components/EditorPane.tsx";
 import GraphView from "./components/GraphView.tsx";
 import PdfViewer from "./components/PdfViewer.tsx";
 import { LeftSidebar, RightSidebar } from "./components/Sidebars.tsx";
-import type { ChatMsg } from "./components/Sidebars.tsx";
+import type { ChatMsg, ChatProps } from "./components/Sidebars.tsx";
+import ChatBubble from "./components/ChatBubble.tsx";
+import { DesktopIcons, OceanWallpaper, OsWindow, Splash, Taskbar, useSplash } from "./components/Desktop.tsx";
+import type { DesktopItem } from "./components/Desktop.tsx";
+import { Mascot } from "./components/PixelArt.tsx";
 import { HttpApi } from "./lib/api.ts";
 import type { ChatSessionInfo, StoredChatMsg } from "./lib/api.ts";
 import { DEMO_SESSION, DemoApi, MemoryStore } from "./lib/demo.ts";
@@ -26,7 +30,7 @@ import {
 import { ApiError, NetworkError } from "./lib/types.ts";
 import type { Folder, LocalNote } from "./lib/types.ts";
 import { applyTheme, loadUi, saveUi } from "./lib/ui.ts";
-import type { LeftTab, RightTab, UiState } from "./lib/ui.ts";
+import type { LeftTab, UiState } from "./lib/ui.ts";
 import { uuid } from "./lib/uuid.ts";
 
 const SESSION_KEY = "pkm.session";
@@ -114,7 +118,8 @@ function DemoBoot({ onAuth }: { onAuth: (m: AuthMode) => void }) {
       setLive(null);
     };
   }, []);
-  if (!live) return <div className="boot">Đang mở bản demo…</div>;
+  const splash = useSplash(live !== null);
+  if (!live || splash) return <Splash text="Đang mở bản demo…" />;
   return <Workspace session={DEMO_SESSION} onLogout={() => onAuth("login")} live={live} demo={{ onAuth }} />;
 }
 
@@ -174,7 +179,8 @@ function Boot({ session, onLogout }: { session: Session; onLogout: (reason?: Log
     };
   }, [session]);
 
-  if (!live) return <div className="boot">Đang mở kho ghi chú…</div>;
+  const splash = useSplash(live !== null);
+  if (!live || splash) return <Splash text="Đang mở kho ghi chú…" />;
   return <Workspace session={session} onLogout={onLogout} live={{ ...live, state }} />;
 }
 
@@ -531,7 +537,7 @@ function Workspace({ session, onLogout, live, demo }: {
     live.wake();
     void engine.syncAll();
   }, [live, engine]);
-  const openChat = useCallback(() => setUi({ rightOpen: true, rightTab: "chat" as RightTab }), [setUi]);
+  const openChat = useCallback(() => setUi({ chatOpen: true }), [setUi]);
 
   const commands = useMemo(() => [
     { name: "Ghi chú mới", hint: "Ctrl+N", run: () => newNote() },
@@ -599,6 +605,14 @@ function Workspace({ session, onLogout, live, demo }: {
       onDropFiles={dropFiles} onCreateFolder={createFolder} onRenameFolder={renameFolder} onDeleteFolder={deleteFolder}
     />
   );
+  const chatProps: ChatProps = {
+    messages: chat, busy: chatBusy, useGraph: ui.chatUseGraph, setUseGraph: (b) => setUi({ chatUseGraph: b }),
+    onAsk: (q) => void ask(q), onClear: newChat,
+    history: demo ? null : {
+      sessions: chatSessions, current: ui.chatSessionId,
+      onOpen: (sid) => void openChatSession(sid), onDelete: (sid) => void deleteChatSession(sid),
+    },
+  };
   const rightEl = ui.rightOpen && (
     <RightSidebar
       tab={ui.rightTab} setTab={(t) => setUi({ rightTab: t })} note={noteForPanels} notes={notes} linkIndex={linkIndex}
@@ -606,14 +620,6 @@ function Workspace({ session, onLogout, live, demo }: {
       onCreateTitle={(t) => newNote(t)} outline={outline}
       onLinksChanged={() => setLinkRev((r) => r + 1)} onError={flash}
       onJump={(line) => { if (ui.mode === "read") setUi({ mode: "split" }); setJump({ line, nonce: Date.now() }); }}
-      chat={{
-        messages: chat, busy: chatBusy, useGraph: ui.chatUseGraph, setUseGraph: (b) => setUi({ chatUseGraph: b }),
-        onAsk: (q) => void ask(q), onClear: newChat,
-        history: demo ? null : {
-          sessions: chatSessions, current: ui.chatSessionId,
-          onOpen: (sid) => void openChatSession(sid), onDelete: (sid) => void deleteChatSession(sid),
-        },
-      }}
     />
   );
 
@@ -636,7 +642,45 @@ function Workspace({ session, onLogout, live, demo }: {
     </div>
   );
 
+  // ---------------------------------------------------------------- vỏ RFW 96: cửa sổ, icon desktop, thanh tác vụ
+  const [winMin, setWinMin] = useState(false);
+  // Mở ghi chú / hộp thoại từ bất kỳ đâu (cá hỏi đáp, menu Bắt đầu...) thì cửa sổ chính hiện lại.
+  useEffect(() => { if (dialog) setWinMin(false); }, [dialog]);
+  useEffect(() => { setWinMin(false); }, [activeId, tabs.length]);
+  const restoreThen = (run: () => void) => () => { setWinMin(false); run(); };
+  const winTitle = active ? (tabViews.find((t) => t.id === active.id)?.title || "Chưa đặt tên") : "Máy của tôi";
+  const folderOf = (n: LocalNote | null) => (n?.folder_id != null ? folders.find((f) => f.id === n.folder_id)?.name ?? null : null);
+  const address = (
+    <span className="crumbs">
+      <span>Read. Feel. Write.</span>
+      {active?.kind === "graph" && <><i>›</i><span>Graph view</span></>}
+      {activeNote && folderOf(activeNote) && <><i>›</i><span>{folderOf(activeNote)}</span></>}
+      {activeNote && <><i>›</i><span>{active?.kind === "pdf" ? "PDF · " : ""}{activeNote.title || "Chưa đặt tên"}</span></>}
+      {!active && <><i>›</i><span>Máy của tôi</span></>}
+    </span>
+  );
+  const hasGuide = notes.some((x) => x.title === START_TITLE);
+  const deskBase: DesktopItem[] = [
+    { id: "new", label: "Ghi chú mới", icon: "newnote", run: () => newNote() },
+    { id: "files", label: "Ghi chú của tôi", icon: "folder", run: () => setUi({ leftOpen: true, leftTab: "files" as LeftTab }) },
+    { id: "search", label: "Tìm kiếm", icon: "search", run: () => setUi({ leftOpen: true, leftTab: "search" as LeftTab }) },
+    { id: "graph", label: "Graph view", icon: "graph", run: openGraph },
+    { id: "chat", label: "Hỏi đáp", icon: "fish", run: openChat },
+    { id: "upload", label: "Tải lên", icon: "upload", run: () => requestUpload() },
+    ...(demo ? [] : [{ id: "pdf", label: "PDF từ link", icon: "pdf" as const, run: () => setDialog("pdflink") }]),
+    ...(hasGuide ? [{ id: "guide", label: "Hướng dẫn", icon: "guide" as const, run: openGuide }] : []),
+    { id: "settings", label: "Cài đặt", icon: "settings", run: () => setDialog("settings") },
+  ];
+  const deskItems = deskBase.map((it) => ({ ...it, run: it.id === "chat" ? it.run : restoreThen(it.run) }));
+
   return (
+    <div className={"desktop" + (narrow ? " compact" : "")}>
+      <OceanWallpaper />
+      {!narrow && <DesktopIcons items={deskItems} />}
+      {!narrow && <Mascot className="desk-mascot" size={72} />}
+      <OsWindow title={winTitle} icon={active?.kind === "graph" ? "graph" : active?.kind === "pdf" ? "pdf" : active ? "note" : "computer"}
+                address={address} max={ui.winMax} minimized={winMin} compact={narrow}
+                onMinimize={() => setWinMin(true)} onToggleMax={() => setUi({ winMax: !ui.winMax })}>
     <div className={"app" + (narrow ? " narrow" : "") + (demo ? " demo" : "")}>
       {demo && <DemoBanner onAuth={demo.onAuth} onGuide={openGuide} compact={narrow} />}
       <div className="app-body">
@@ -807,6 +851,14 @@ function Workspace({ session, onLogout, live, demo }: {
           </div>
         </Modal>
       )}
+    </div>
+      </OsWindow>
+      <ChatBubble chat={chatProps} online={online} onOpenId={(id) => void openId(id)}
+                  open={ui.chatOpen} setOpen={(b) => setUi({ chatOpen: b })}
+                  pos={ui.chatPos} setPos={(p) => setUi({ chatPos: p })} />
+      <Taskbar username={session.username} live={live.state} pending={engine.pendingCount()} compact={narrow}
+               windowTitle={winTitle} windowOpen={!winMin} onWindowButton={() => setWinMin(!winMin)} onSync={syncNow}
+               commands={commands.map((c) => ({ ...c, run: c.name === "Hỏi đáp trên ghi chú" ? c.run : restoreThen(c.run) }))} />
     </div>
   );
 }

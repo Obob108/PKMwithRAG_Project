@@ -311,6 +311,15 @@ function SearchPanel({ notes, api, online, onOpenKey, onOpenId }: {
 }
 
 // ================================================================== THANH BÊN PHẢI
+export interface ChatProps {
+  messages: ChatMsg[]; busy: boolean; useGraph: boolean; setUseGraph: (b: boolean) => void; onAsk: (q: string) => void; onClear: () => void;
+  /** Lịch sử hỏi đáp lưu trên máy chủ; null = không có (bản demo). */
+  history: null | {
+    sessions: ChatSessionInfo[]; current: string | null;
+    onOpen: (sessionId: string) => void; onDelete: (sessionId: string) => void;
+  };
+}
+
 export interface ChatMsg {
   id: number;
   role: "user" | "assistant" | "error";
@@ -334,23 +343,15 @@ interface RightProps {
   onError: (msg: string) => void;
   outline: OutlineItem[];
   onJump: (line: number) => void;
-  chat: {
-    messages: ChatMsg[]; busy: boolean; useGraph: boolean; setUseGraph: (b: boolean) => void; onAsk: (q: string) => void; onClear: () => void;
-    /** Lịch sử hỏi đáp lưu trên máy chủ; null = không có (bản demo). */
-    history: null | {
-      sessions: ChatSessionInfo[]; current: string | null;
-      onOpen: (sessionId: string) => void; onDelete: (sessionId: string) => void;
-    };
-  };
 }
 
 export function RightSidebar(p: RightProps) {
   return (
     <aside className="sidebar right">
       <div className="side-tabs" role="tablist">
-        {(["links", "outline", "chat"] as RightTab[]).map((t) => (
+        {(["links", "outline"] as RightTab[]).map((t) => (
           <button key={t} role="tab" aria-selected={p.tab === t} className={p.tab === t ? "active" : ""} onClick={() => p.setTab(t)}>
-            {t === "links" ? "Liên kết" : t === "outline" ? "Dàn ý" : "Hỏi đáp"}
+            {t === "links" ? "Liên kết" : "Dàn ý"}
           </button>
         ))}
       </div>
@@ -364,7 +365,6 @@ export function RightSidebar(p: RightProps) {
           ))}
         </div>
       )}
-      {p.tab === "chat" && <ChatPanel {...p.chat} online={p.online} onOpenId={p.onOpenId} />}
     </aside>
   );
 }
@@ -558,7 +558,7 @@ function ExplainSideView({ label, side, terms }: { label: string; side: ExplainS
   );
 }
 
-function ChatPanel({ messages, busy, useGraph, setUseGraph, onAsk, onClear, history, online, onOpenId }: RightProps["chat"] & {
+export function ChatPanel({ messages, busy, useGraph, setUseGraph, onAsk, onClear, history, online, onOpenId }: ChatProps & {
   online: boolean; onOpenId: (id: number) => void;
 }) {
   const [q, setQ] = useState("");
