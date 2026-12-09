@@ -72,7 +72,7 @@ class Settings(BaseSettings):
     max_link_pdf_mb: int = 30  # PDF doc tu link (tai ho, khong luu)
     sse_max_seconds: int = 300
 
-    # Chat: mac dinh vector thuan (ket qua danh gia: do thi chua chung minh duoc loi ich)
+# Chat: truy hoi lai supplement s=1 (danh gia test 9/12: cau da nguon all@5 0.72 -> 0.83, khong cau nao te hon)
     chat_use_graph: bool = True
     chat_graph_slots: int = 1
 

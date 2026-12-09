@@ -617,7 +617,7 @@ export function ChatPanel({ messages, busy, useGraph, setUseGraph, onAsk, onClea
       </div>
       <label className="check small">
         <input type="checkbox" checked={useGraph} onChange={(e) => setUseGraph(e.target.checked)} />
-        Bổ sung ngữ cảnh từ liên kết (thử nghiệm)
+        Bổ sung ngữ cảnh từ liên kết 
       </label>
       <div className="chat-input">
         <textarea value={q} rows={2} placeholder={online ? "Đặt câu hỏi… (Enter để gửi)" : "Cần kết nối để hỏi đáp"} disabled={!online}

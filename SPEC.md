@@ -40,7 +40,7 @@ Chỉ cập nhật cạnh của phần thay đổi, không tính lại toàn b�
    giống câu hỏi nhất. Xếp hạng theo (điểm chunk gốc × điểm cạnh) → danh sách B.
 3. Gộp A và B, lấy top-5 làm ngữ cảnh. Ứng dụng dùng chế độ supplement (giữ thứ tự vector, dành ≤ CHAT_GRAPH_SLOTS chỗ
    cuối, mặc định 1, cho ứng viên đồ thị); RRF (k=60) chỉ còn trong bộ đánh giá để so sánh. /chat mặc định vector thuần
-   (CHAT_USE_GRAPH=false), người dùng bật "Bổ sung ngữ cảnh từ liên kết (thử nghiệm)" trong khung hỏi đáp.
+     (CHAT_USE_GRAPH=true, theo kết quả đánh giá trên tập test); người dùng có thể tắt ô "Bổ sung ngữ cảnh từ liên kết". trong khung hỏi đáp.
 4. Prompt: chỉ trả lời từ ngữ cảnh, đánh dấu nguồn [1] [2], trả lời theo ngôn ngữ câu hỏi,
    nói rõ nếu không đủ thông tin.
 5. API trả về câu trả lời + nguồn (ghi chú, chunk, trực tiếp hay qua liên kết).
