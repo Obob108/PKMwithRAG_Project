@@ -413,15 +413,17 @@ function Workspace({ session, onLogout, live, demo }: {
   // ---------------------------------------------------------------- thư mục
   const folderError = (e: unknown): string =>
     e instanceof ApiError ? e.detail : e instanceof NetworkError ? "Cần kết nối mạng để quản lý thư mục" : "Có lỗi xảy ra";
-  const createFolder = useCallback(async (name: string): Promise<string | null> => {
+  /** Tạo thư mục; lỗi (mất mạng, trùng tên...) thì báo bằng thông báo nổi và trả về null. */
+  const createFolder = useCallback(async (name: string): Promise<Folder | null> => {
     try {
       const f = await engine.createFolder(name);
       setUiState((u) => ({ ...u, collapsedFolders: u.collapsedFolders.filter((x) => x !== f.id) }));
-      return null;
+      return f;
     } catch (e) {
-      return folderError(e);
+      flash(folderError(e));
+      return null;
     }
-  }, [engine]);
+  }, [engine, flash]);
   const renameFolder = useCallback(async (id: number, name: string): Promise<string | null> => {
     try {
       await engine.renameFolder(id, name);

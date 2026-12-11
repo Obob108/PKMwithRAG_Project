@@ -3,7 +3,7 @@ import { Icon } from "./Icons.tsx";
 import { CozyEmpty, PlantCorner } from "./Cozy.tsx";
 import type { DragEvent, ReactNode } from "react";
 import type { ChatSessionInfo, ChatSource, ExplainSide, HttpApi, LinkExplanation, LinkStatus, RelatedItem, SearchHit } from "../lib/api.ts";
-import { highlightParts, searchNotes, sharedTerms } from "../lib/text.ts";
+import { fold, highlightParts, searchNotes, sharedTerms } from "../lib/text.ts";
 import type { LinkIndex, OutlineItem } from "../lib/text.ts";
 import type { Folder, LocalNote } from "../lib/types.ts";
 import type { LeftTab, RightTab } from "../lib/ui.ts";
@@ -33,8 +33,9 @@ interface LeftProps {
   onToggleFolder: (id: number) => void;
   onMove: (key: string, folderId: number | null) => void;
   onDropFiles: (files: FileList, folderId: number | null) => void;
-  /** Trả về thông báo lỗi (để hiện ngay ô nhập) hoặc null nếu thành công. */
-  onCreateFolder: (name: string) => Promise<string | null>;
+  /** Tạo thư mục, trả về thư mục vừa tạo; lỗi thì App tự báo và trả về null. */
+  onCreateFolder: (name: string) => Promise<Folder | null>;
+  /** Đổi tên thư mục: trả về thông báo lỗi (để hiện ngay ô nhập) hoặc null nếu thành công. */
   onRenameFolder: (id: number, name: string) => Promise<string | null>;
   onDeleteFolder: (folder: Folder, count: number) => void;
 }
@@ -111,7 +112,21 @@ function FolderNameInput({ initial, onSubmit, onCancel }: {
 
 function FilesPanel(p: LeftProps) {
   const [sort, setSort] = useState<"recent" | "name">("recent");
-  const [editing, setEditing] = useState<null | "new" | number>(null); // "new" = đang tạo thư mục; số = đang đổi tên
+  const [editing, setEditing] = useState<null | number>(null); // id thư mục đang đổi tên tại chỗ
+  const creating = useRef(false);
+
+  // Tạo ngay với tên mặc định ("Thư mục mới", trùng thì "Thư mục mới 2"...), rồi mở ô đổi tên tại chỗ:
+  // Enter lưu tên mới, Esc / để nguyên thì giữ tên mặc định.
+  const createFolderNow = async () => {
+    if (creating.current) return;
+    creating.current = true;
+    const taken = new Set(p.folders.map((f) => fold(f.name)));
+    let name = "Thư mục mới";
+    for (let i = 2; taken.has(fold(name)); i++) name = `Thư mục mới ${i}`;
+    const f = await p.onCreateFolder(name);
+    creating.current = false;
+    if (f) setEditing(f.id);
+  };
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [over, setOver] = useState<DropTarget>(null);
 
@@ -184,7 +199,7 @@ function FilesPanel(p: LeftProps) {
     <div className="panel" {...dropProps("root")}>
       <div className="panel-actions">
         <button className="icon-btn" onClick={() => p.onNew()} title="Ghi chú mới" aria-label="Ghi chú mới"><Icon name="new" size={16} /></button>
-        <button className="icon-btn" onClick={() => setEditing("new")} title="Tạo thư mục mới" aria-label="Tạo thư mục mới"><Icon name="folderPlus" size={16} /></button>
+        <button className="icon-btn" onClick={() => void createFolderNow()} title="Tạo thư mục mới" aria-label="Tạo thư mục mới"><Icon name="folderPlus" size={16} /></button>
         <button className="icon-btn" onClick={() => p.onUpload()} title="Tải lên .md / .pdf" aria-label="Tải lên"><Icon name="upload" size={16} /></button>
         <button className="icon-btn" onClick={() => setSort(sort === "recent" ? "name" : "recent")} title="Đổi cách sắp xếp">
           {sort === "recent" ? <><Icon name="clock" size={15} /> Mới nhất</> : "A–Z"}
@@ -195,10 +210,6 @@ function FilesPanel(p: LeftProps) {
           <span className="chip">#{p.tagFilter} <button aria-label="Bỏ lọc" onClick={() => p.setTagFilter(null)}>×</button></span>
         </div>
       )}
-      {editing === "new" && (
-        <FolderNameInput initial="" onCancel={() => setEditing(null)}
-                         onSubmit={async (name) => { const err = await p.onCreateFolder(name); if (!err) setEditing(null); return err; }} />
-      )}
       {list.length === 0 && p.folders.length === 0 && (
         <div className="muted pad">{p.notes.length === 0 ? "Chưa có ghi chú. Bấm “✚ Mới” hoặc tải lên file." : "Không có ghi chú phù hợp."}</div>
       )}
@@ -206,7 +217,7 @@ function FilesPanel(p: LeftProps) {
       <ul className="file-list">
         {p.folders.map((f) => {
           const items = byFolder.get(f.id) ?? [];
-          if (filtering && items.length === 0) return null;
+          if (filtering && items.length === 0 && editing !== f.id) return null;
           const open = filtering || !p.collapsed.includes(f.id);
           return (
             <li key={`f${f.id}`} className={"folder" + (over === f.id ? " drop-over" : "")} {...dropProps(f.id)}>
