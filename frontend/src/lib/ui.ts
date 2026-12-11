@@ -33,7 +33,7 @@ export function defaultUi(): UiState {
   return {
     theme: "light", fontSize: 16, mode: "edit", leftOpen: !narrow(), rightOpen: false,
     leftTab: "files", rightTab: "links", leftW: 270, rightW: 300, chatUseGraph: true, chatSessionId: null,
-    chatOpen: false, chatPos: null, winMax: false, skin: SKIN, collapsedFolders: [],
+    chatOpen: false, chatPos: null, winMax: true, skin: SKIN, collapsedFolders: [],
   };
 }
 

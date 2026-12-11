@@ -204,7 +204,8 @@ function Workspace({ session, onLogout, live, demo }: {
   const notes = useSyncExternalStore(engine.subscribe, engine.getSnapshot);
   const folders = useSyncExternalStore(engine.subscribe, engine.getFolders);
   // Thanh bên phải luôn đóng khi vừa đăng nhập / mở ứng dụng; chỉ mở khi người dùng bấm, và giữ mở đến khi họ tự đóng.
-  const [ui, setUiState] = useState<UiState>(() => ({ ...loadUi(), rightOpen: false }));
+  // Cửa sổ ghi chú luôn mở phóng to kín màn hình; người dùng vẫn bấm "Thu về" / "Thu nhỏ" được trong lúc dùng.
+  const [ui, setUiState] = useState<UiState>(() => ({ ...loadUi(), rightOpen: false, winMax: true }));
   const setUi = useCallback((patch: Partial<UiState>) => setUiState((u) => ({ ...u, ...patch })), []);
   useEffect(() => {
     saveUi(ui);
