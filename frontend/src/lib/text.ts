@@ -251,6 +251,16 @@ export function extractOutline(text: string): OutlineItem[] {
   return out;
 }
 
+/**
+ * Đổi mọi [[Tên cũ]] / [[Tên cũ|bí danh]] / [[Tên cũ#mục]] thành tên mới. So khớp như khi mở liên kết (fold: không
+ * phân biệt hoa thường, dấu), nên [[ghi chu]] trỏ tới "Ghi chú" cũng được đổi. Bỏ qua ảnh đính kèm ![[x.png]].
+ */
+export function renameWikiLinks(text: string, oldTitle: string, newTitle: string): string {
+  const old = fold(oldTitle.trim());
+  return text.replace(/\[\[([^\[\]|#]+?)(?=[\]|#])/g, (m, target: string, at: number) =>
+    fold(target.trim()) === old && !isImageEmbed(text, at, target.trim()) ? `[[${newTitle.trim()}` : m);
+}
+
 export function wordCount(text: string): number {
   return (text.match(/\S+/g) ?? []).length;
 }

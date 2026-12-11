@@ -25,7 +25,7 @@ import { deleteIdbStore, openIdbStore } from "./lib/idb.ts";
 import { startLive } from "./lib/live.ts";
 import type { LiveState } from "./lib/live.ts";
 import {
-  buildLinkIndex, extractOutline, extractTags, fold, fuzzyFilter, normalizePdfUrl, pdfLinkOf, pdfLinkProblem, pdfTitleFromUrl, setPdfLink, wordCount,
+  buildLinkIndex, extractOutline, extractTags, fold, fuzzyFilter, normalizePdfUrl, pdfLinkOf, pdfLinkProblem, renameWikiLinks, pdfTitleFromUrl, setPdfLink, wordCount,
 } from "./lib/text.ts";
 import { ApiError, NetworkError } from "./lib/types.ts";
 import type { Folder, LocalNote } from "./lib/types.ts";
@@ -194,7 +194,6 @@ function uniqueTitle(notes: LocalNote[], base: string): string {
   for (let i = 2; ; i++) if (!taken.has(fold(`${base} ${i}`))) return `${base} ${i}`;
 }
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function Workspace({ session, onLogout, live, demo }: {
   session: Session; onLogout: () => void; live: Live; demo?: { onAuth: (m: AuthMode) => void };
@@ -435,11 +434,18 @@ function Workspace({ session, onLogout, live, demo }: {
 
   // Đổi tên ghi chú: cập nhật mọi [[liên kết]] trỏ tới tên cũ (như Obsidian).
   const renamed = useCallback((key: string, oldTitle: string, newTitle: string) => {
-    const re = new RegExp(`\\[\\[\\s*${escapeRe(oldTitle.trim())}\\s*(?=[\\]|#])`, "gi");
+    // Tên mới trùng ghi chú khác (kể cả chỉ khác hoa thường / dấu): giữ tên cũ. Nếu không, [[Tên cũ]] ở các ghi chú
+    // khác sẽ bị đổi sang trỏ vào ghi chú kia, rồi máy chủ từ chối tên trùng -> liên kết hỏng.
+    if (fold(newTitle.trim()) !== fold(oldTitle.trim()) &&
+        notesRef.current.some((x) => x.key !== key && !x.deleted && fold(x.title) === fold(newTitle.trim()))) {
+      engine.edit(key, { title: oldTitle });
+      flash(`Đã có ghi chú tên “${newTitle.trim()}”, giữ tên cũ “${oldTitle}”`);
+      return;
+    }
     let changed = 0;
     for (const n of notesRef.current) {
       if (n.key === key || n.deleted) continue;
-      const next = n.content.replace(re, `[[${newTitle.trim()}`);
+      const next = renameWikiLinks(n.content, oldTitle, newTitle);
       if (next !== n.content) {
         engine.edit(n.key, { content: next });
         changed++;

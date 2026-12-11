@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildLinkIndex, extractOutline, extractTags, extractWikiLinks, fold, fuzzyFilter, fuzzyScore, highlightParts, searchNotes,
-  sharedTerms, wordCount, normalizePdfUrl, pdfLinkOf, pdfTitleFromUrl, setPdfLink, parseFrontmatter, maskFrontmatter, pdfLinkProblem, driveDownloadUrl, rawPdfLinkOf,
+  sharedTerms, wordCount, normalizePdfUrl, pdfLinkOf, pdfTitleFromUrl, setPdfLink, parseFrontmatter, maskFrontmatter, pdfLinkProblem, driveDownloadUrl, rawPdfLinkOf, renameWikiLinks,
 } from "../src/lib/text.ts";
 
 test("fold removes Vietnamese diacritics", () => {
@@ -147,4 +147,11 @@ test("Google Drive links: every file form, keep resourcekey, reject folders", ()
   assert.equal(driveDownloadUrl(prev), `https://drive.google.com/uc?export=download&id=${id}`);
   assert.equal(driveDownloadUrl("https://example.com/a.pdf"), null);
   assert.equal(rawPdfLinkOf("---\npdf: https://drive.google.com/drive/folders/x\n---\n"), "https://drive.google.com/drive/folders/x");
+});
+
+test("renameWikiLinks: matches like link lookup (case/accents), keeps alias/heading, skips images", () => {
+  const src = "Xem [[Ghi chú]], [[ghi chu|bí danh]], [[ GHI CHÚ #Mục]], [[Ghi chú khác]] và ![[Ghi chú.png]]";
+  assert.equal(renameWikiLinks(src, "Ghi chú", "Sổ tay"),
+    "Xem [[Sổ tay]], [[Sổ tay|bí danh]], [[Sổ tay#Mục]], [[Ghi chú khác]] và ![[Ghi chú.png]]");
+  assert.equal(renameWikiLinks("không có liên kết", "A", "B"), "không có liên kết");
 });
