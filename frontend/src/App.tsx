@@ -317,6 +317,20 @@ function Workspace({ session, onLogout, live, demo }: {
     showTab(tab.id);
     if (window.matchMedia("(max-width: 799px)").matches) setUiState((u) => ({ ...u, leftOpen: false, rightOpen: false }));
   }, [showTab]);
+  /** Chuyển sang tab kế tiếp (dir = 1) / trước đó (dir = -1) trong khung đang chọn; bỏ qua tab đang hiện ở khung kia. */
+  const cycleTab = useCallback((dir: 1 | -1) => {
+    const s = paneRef.current;
+    const inRight = s.splitOn && s.focusPane === "right";
+    const cur = inRight ? s.rightId : s.activeId;
+    const other = s.splitOn ? (inRight ? s.activeId : s.rightId) : null;
+    const pool = tabsRef.current.filter((t) => t.id !== other);
+    if (pool.length === 0) return;
+    const i = pool.findIndex((t) => t.id === cur);
+    const next = i < 0 ? pool[dir > 0 ? 0 : pool.length - 1] : pool[(i + dir + pool.length) % pool.length];
+    if (next.id === cur) return;
+    if (inRight) setRightId(next.id);
+    else setActiveId(next.id);
+  }, []);
   /** Mở ghi chú ở khung bên cạnh (bật chia đôi nếu đang tắt). */
   const openBeside = useCallback((key: string) => {
     const id = `note:${key}`;
@@ -620,6 +634,8 @@ function Workspace({ session, onLogout, live, demo }: {
     { name: "Ghi chú mới", hint: "Ctrl+N", group: "Ghi chú", run: () => newNote() },
     { name: "Mở nhanh ghi chú", hint: "Ctrl+O", run: () => setDialog("switcher") },
     { name: "Mở Graph view", hint: "Ctrl+G", run: openGraph },
+    { name: "Tab tiếp theo", hint: "Ctrl+Alt+→", run: () => cycleTab(1) },
+    { name: "Tab trước đó", hint: "Ctrl+Alt+←", run: () => cycleTab(-1) },
     { name: "Tìm kiếm trong tất cả ghi chú", hint: "", run: () => setUi({ leftOpen: true, leftTab: "search" as LeftTab }) },
     { name: "Tải lên file .md / .pdf", hint: "", group: "Thêm & hỏi", run: () => requestUpload() },
     { name: "Ghi chú mới đọc PDF từ link (không lưu file)", hint: "", run: () => setDialog("pdflink") },
@@ -633,13 +649,27 @@ function Workspace({ session, onLogout, live, demo }: {
     { name: "Đồng bộ ngay", hint: "", group: "Hệ thống", run: syncNow },
     { name: "Cài đặt", hint: "Ctrl+,", run: () => setDialog("settings") },
     { name: demo ? "Đăng nhập / Đăng ký" : "Đăng xuất", hint: "", danger: !demo, run: logoutChecked },
-  ], [newNote, openGraph, toggleMode, openChat, setUi, syncNow, ui.leftOpen, ui.rightOpen, ui.theme, logoutChecked, requestUpload, demo, narrow, split, toggleSplit]);
+  ], [newNote, openGraph, toggleMode, openChat, setUi, syncNow, ui.leftOpen, ui.rightOpen, ui.theme, logoutChecked, requestUpload, demo, narrow, split, toggleSplit, cycleTab]);
 
   // ---------------------------------------------------------------- phím tắt
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       if (e.key === "Escape") return setDialog(null);
+      // Chuyển tab: Ctrl+Tab / Ctrl+Shift+Tab (trình duyệt thường giữ tổ hợp này cho tab của nó, trang không nhận được;
+      // cửa sổ PWA cài đặt thì có thể nhận). Luôn có phím thay thế: Ctrl+Alt+→ / ← và Ctrl+PageDown / PageUp.
+      if (e.ctrlKey && !e.metaKey && !e.altKey && e.key === "Tab") {
+        e.preventDefault();
+        return cycleTab(e.shiftKey ? -1 : 1);
+      }
+      if (e.ctrlKey && e.altKey && !e.shiftKey && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+        e.preventDefault();
+        return cycleTab(e.key === "ArrowRight" ? 1 : -1);
+      }
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === "PageDown" || e.key === "PageUp")) {
+        e.preventDefault();
+        return cycleTab(e.key === "PageDown" ? 1 : -1);
+      }
       if (!mod || e.altKey) return;
       const k = e.key.toLowerCase();
       const act: Record<string, () => void> = {
@@ -654,7 +684,7 @@ function Workspace({ session, onLogout, live, demo }: {
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [newNote, openGraph, toggleMode, toggleSplit, narrow]);
+  }, [newNote, openGraph, toggleMode, toggleSplit, narrow, cycleTab]);
 
   // ---------------------------------------------------------------- kéo đổi độ rộng sidebar
   const drag = (side: "left" | "right") => (e: RPointerEvent) => {

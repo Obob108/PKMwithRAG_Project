@@ -891,3 +891,4 @@ button.chip.active { background: var(--accent); color: #fff; }
 .split-divider:hover, .split-divider.dragging { background: var(--accent-bg); border-color: var(--accent); }
 .tab.other-pane { color: var(--fg); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
 .format-bar button { white-space: nowrap; flex: none; }
+@media (pointer: coarse) { .ctx-item kbd { display: none; } }
