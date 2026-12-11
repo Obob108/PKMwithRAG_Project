@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export type IconName =
   | "new" | "search" | "graph" | "upload" | "chat" | "command" | "sync" | "settings"
-  | "menu" | "panel" | "plus" | "folder" | "folderPlus" | "clock" | "note" | "pdf" | "leaf" | "tag" | "split";
+  | "menu" | "panel" | "plus" | "folder" | "folderPlus" | "clock" | "note" | "pdf" | "leaf" | "tag" | "split" | "pdfLink";
 
 const P: Record<IconName, ReactNode> = {
   // trang giấy gấp góc + dấu cộng
@@ -77,6 +77,13 @@ const P: Record<IconName, ReactNode> = {
   pdf: (<>
     <path d="M6.5 3.8h7L17.5 8v11a1.2 1.2 0 0 1-1.2 1.2H6.5A1.2 1.2 0 0 1 5.3 19V5a1.2 1.2 0 0 1 1.2-1.2Z" />
     <path d="M13.4 3.9V8h4" /><path d="M8.2 16.5c1.6-2.3 2.6-4.6 2.4-6 1 2.2 2.4 3.6 4.4 4.1-2.4 0-4.8.6-6.8 1.9Z" />
+  </>),
+  // trang PDF + mắt xích: đọc PDF từ link bên cạnh ghi chú
+  pdfLink: (<>
+    <path d="M12.5 20.2H6.5A1.2 1.2 0 0 1 5.3 19V5a1.2 1.2 0 0 1 1.2-1.2h7L17.5 8v3.2" />
+    <path d="M13.4 3.9V8h4" /><path d="M8.3 9.5h3M8.3 12.5h3.6" />
+    <path d="M15.6 14.4l1.1-1.1a2.1 2.1 0 0 1 3 3l-1.6 1.6a2.1 2.1 0 0 1-3 0" />
+    <path d="M17.4 19.6l-1.1 1.1a2.1 2.1 0 0 1-3-3l1.6-1.6a2.1 2.1 0 0 1 3 0" />
   </>),
   // lá cây
   leaf: (<>

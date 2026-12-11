@@ -13,6 +13,8 @@ interface Props {
   onTag?: (tag: string) => void;
   /** Tải ảnh đính kèm ![[tên.png]] (cần token) -> URL hiển thị được. Không truyền = hiện tên ảnh. */
   loadImage?: (name: string) => Promise<string>;
+  /** Bấm ô việc cần làm thứ n (đếm từ 0 theo thứ tự hiện). Không truyền = ô chỉ để xem. */
+  onToggleTask?: (n: number) => void;
 }
 
 /**
@@ -46,8 +48,9 @@ function AttachmentImage({ name, alt, width, load }: {
   return <img className="md-img" src={src} alt={alt} title={name} style={width ? { width } : undefined} loading="lazy" />;
 }
 
-export default function Markdown({ text, onWikiLink, exists, onTag, loadImage }: Props) {
+export default function Markdown({ text, onWikiLink, exists, onTag, loadImage, onToggleTask }: Props) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
+  let taskNo = 0; // đánh số ô việc cần làm theo thứ tự hiện (trùng thứ tự trong nội dung)
 
   const inline = (items: Inline[]): ReactNode[] =>
     items.map((it, i) => {
@@ -107,13 +110,21 @@ export default function Markdown({ text, onWikiLink, exists, onTag, loadImage }:
           </div>
         );
       case "list": {
-        const items = b.items.map((it, k) => (
-          <li key={k} className={it.checked === null ? undefined : "task"}>
-            {it.checked !== null && <input type="checkbox" checked={it.checked} readOnly disabled />}
-            {inline(it.c)}
-            {it.children.map(block)}
-          </li>
-        ));
+        const items = b.items.map((it, k) => {
+          const no = it.checked === null ? -1 : taskNo++;
+          return (
+            <li key={k} className={it.checked === null ? undefined : "task" + (it.checked ? " done" : "")}>
+              {it.checked !== null && (
+                onToggleTask
+                  ? <input type="checkbox" checked={it.checked} title={it.checked ? "Bỏ đánh dấu" : "Đánh dấu đã xong"}
+                           onChange={() => onToggleTask(no)} />
+                  : <input type="checkbox" checked={it.checked} readOnly disabled />
+              )}
+              {inline(it.c)}
+              {it.children.map(block)}
+            </li>
+          );
+        });
         return b.ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;
       }
       case "table":

@@ -25,7 +25,7 @@ import { deleteIdbStore, openIdbStore } from "./lib/idb.ts";
 import { startLive } from "./lib/live.ts";
 import type { LiveState } from "./lib/live.ts";
 import {
-  buildLinkIndex, extractOutline, extractTags, fold, fuzzyFilter, normalizePdfUrl, pdfLinkProblem, pdfTitleFromUrl, setPdfLink, wordCount,
+  buildLinkIndex, extractOutline, extractTags, fold, fuzzyFilter, normalizePdfUrl, pdfLinkOf, pdfLinkProblem, pdfTitleFromUrl, setPdfLink, wordCount,
 } from "./lib/text.ts";
 import { ApiError, NetworkError } from "./lib/types.ts";
 import type { Folder, LocalNote } from "./lib/types.ts";
@@ -236,6 +236,9 @@ function Workspace({ session, onLogout, live, demo }: {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [jump, setJump] = useState<{ line: number; nonce: number } | null>(null);
+  // Khung PDF-từ-link: các ghi chú người dùng đã ẩn khung, và lệnh từ nút PDF trên thanh công cụ chung
+  const [pdfHidden, setPdfHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const [pdfCmd, setPdfCmd] = useState<{ key: string; n: number }>({ key: "", n: 0 });
   const [toast, setToast] = useState<string | null>(null);
   const [chat, setChat] = useState<ChatMsg[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
@@ -784,6 +787,17 @@ function Workspace({ session, onLogout, live, demo }: {
     const n = notes.find((x) => x.title === START_TITLE);
     if (n) openKey(n.key);
   };
+  const activePdfUrl = noteForPanels ? pdfLinkOf(noteForPanels.content) : null;
+  const pdfOpen = !!activePdfUrl && !pdfHidden.has(noteForPanels!.key);
+  const pdfTool = () => {
+    if (noteForPanels) setPdfCmd((c) => ({ key: noteForPanels.key, n: c.n + 1 }));
+  };
+  const showPdfFor = (key: string, show: boolean) => setPdfHidden((prev) => {
+    if (show !== prev.has(key)) return prev;
+    const next = new Set(prev);
+    if (show) next.delete(key); else next.add(key);
+    return next;
+  });
   // Thanh công cụ DUY NHẤT: cạnh ô "Địa chỉ" (máy tính) hoặc cuối thanh tab (điện thoại, không có ô Địa chỉ).
   // Thanh bên trái chỉ còn danh mục ghi chú.
   const addressTools = (
@@ -793,6 +807,10 @@ function Workspace({ session, onLogout, live, demo }: {
       <button className="tool-btn" title="Mở nhanh (Ctrl+O)" aria-label="Mở nhanh" onClick={() => setDialog("switcher")}><Icon name="search" /></button>
       <button className={"tool-btn" + (active?.kind === "graph" ? " active" : "")} title="Graph view (Ctrl+G)" aria-label="Graph view" onClick={openGraph}><Icon name="graph" /></button>
       <button className="tool-btn" title="Tải lên file .md / .pdf" aria-label="Tải lên" onClick={() => requestUpload()}><Icon name="upload" /></button>
+      <button className={"tool-btn" + (pdfOpen ? " active" : "")} disabled={!noteForPanels} aria-pressed={pdfOpen}
+              title={!noteForPanels ? "Đọc PDF từ link: hãy mở một ghi chú trước"
+                : pdfOpen ? "Ẩn khung PDF" : activePdfUrl ? "Hiện khung PDF bên cạnh ghi chú" : "Đọc PDF từ link bên cạnh ghi chú (không lưu file)"}
+              aria-label="PDF từ link" onClick={pdfTool}><Icon name="pdfLink" /></button>
     </>
   );
 
@@ -916,6 +934,8 @@ function Workspace({ session, onLogout, live, demo }: {
                       onUploadImage={uploadImage} loadImage={loadImage}
                       loadPdfLink={demo ? undefined : loadPdfLink}
                       jump={t.id === focusedId ? jump : null}
+                      showPdf={!pdfHidden.has(n.key)} onShowPdf={(show) => showPdfFor(n.key, show)}
+                      pdfCmd={pdfCmd}
                     />
                   )}
                 </div>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseInline, parseMarkdown } from "../src/lib/markdown.ts";
+import { parseInline, parseMarkdown, toggleTaskInText } from "../src/lib/markdown.ts";
 
 test("headings carry line numbers; fenced code keeps hashes literal", () => {
   const b = parseMarkdown("# Một\ntext\n```js\n# không phải tiêu đề\nconst a = 1\n```\n## Hai");
@@ -73,4 +73,26 @@ test("does not hang or throw on odd input", () => {
   for (const s of ["", "*", "**", "[[", "[[]]", "`", "~~", "| | |\n|---|", "> ", "- ", "1.", "```", "[a](", "_a", "a_"]) {
     assert.doesNotThrow(() => parseMarkdown(s));
   }
+});
+
+test("toggleTaskInText flips the n-th rendered task and skips code / math blocks", () => {
+  const src = "- [ ] một\n```\n- [ ] trong mã\n```\n$$\n- [ ] trong công thức\n$$\n> - [x] trích dẫn\n  - [ ] con\n1. [ ] số";
+  const tasks = (t: string) => {
+    const out: (boolean | null)[] = [];
+    const walk = (bs: any[]) => bs.forEach((b) => {
+      if (b.t === "list") b.items.forEach((it: any) => { if (it.checked !== null) out.push(it.checked); walk(it.children); });
+      if (b.t === "quote" || b.t === "callout") walk(b.c);
+    });
+    walk(parseMarkdown(t));
+    return out;
+  };
+  assert.deepEqual(tasks(src), [false, true, false, false]);
+  const a = toggleTaskInText(src, 0)!;
+  assert.ok(a.startsWith("- [x] một\n```\n- [ ] trong mã"));
+  assert.deepEqual(tasks(a), [true, true, false, false]);
+  assert.deepEqual(tasks(toggleTaskInText(src, 1)!), [false, false, false, false]);
+  assert.deepEqual(tasks(toggleTaskInText(src, 2)!), [false, true, true, false]);
+  assert.deepEqual(tasks(toggleTaskInText(src, 3)!), [false, true, false, true]);
+  assert.equal(toggleTaskInText(src, 4), null);
+  assert.equal(toggleTaskInText("- [ ] a\r\nb", 0), "- [x] a\r\nb"); // giữ CRLF
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ClipboardEvent, DragEvent, KeyboardEvent } from "react";
 import Markdown from "./Markdown.tsx";
+import { toggleTaskInText } from "../lib/markdown.ts";
 import PdfLinkPane from "./PdfLinkPane.tsx";
 import type { SyncEngine } from "../lib/engine.ts";
 import { resolveConflicts } from "../lib/merge.ts";
@@ -29,6 +30,11 @@ interface Props {
   loadImage: (name: string) => Promise<string>;
   /** Máy chủ tải hộ PDF từ link (không lưu). Không có (bản demo) thì chỉ nhúng trực tiếp / Google Viewer. */
   loadPdfLink?: (url: string) => Promise<Blob>;
+  /** Khung PDF-từ-link đang hiện không (App giữ trạng thái để nút trên thanh công cụ chung biết). */
+  showPdf: boolean;
+  onShowPdf: (show: boolean) => void;
+  /** Lệnh từ nút PDF trên thanh công cụ chung: n tăng mỗi lần bấm, key = ghi chú đang chọn lúc bấm. */
+  pdfCmd: { key: string; n: number };
 }
 
 const IMAGE_MIME: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp" };
@@ -59,12 +65,11 @@ export default function EditorPane(p: Props) {
   // PDF đọc từ link: chỉ lưu link trong frontmatter (`pdf: ...`), file không lưu trên máy chủ
   const pdfUrl = pdfLinkOf(text);
   const rawPdf = pdfUrl ? null : rawPdfLinkOf(text); // có dòng pdf: nhưng link hỏng
-  const [showPdf, setShowPdf] = useState(true);
+  const { showPdf, onShowPdf: setShowPdf } = p;
   const [linkDraft, setLinkDraft] = useState<string | null>(null); // khác null = đang nhập link
   const [linkError, setLinkError] = useState<string | null>(null);
 
   useEffect(() => {
-    setShowPdf(true);
     setLinkDraft(null);
     setLinkError(null);
   }, [note.key]);
@@ -122,6 +127,9 @@ export default function EditorPane(p: Props) {
   };
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = Array.from(e.clipboardData.files);
+    // Có chữ thì dán chữ (như Obsidian): chép từ PDF, Word, trang web… clipboard thường kèm thêm một ẢNH chụp
+    // đoạn vừa chọn. Chỉ khi clipboard thuần ảnh (chụp màn hình, "Sao chép hình ảnh") mới tải ảnh lên.
+    if (e.clipboardData.getData("text/plain").trim()) return;
     if (files.some((f) => f.type in IMAGE_MIME)) {
       e.preventDefault();
       insertImages(files);
@@ -265,6 +273,24 @@ export default function EditorPane(p: Props) {
     setLinkError(null);
     setShowPdf(true);
   };
+  // Nút PDF trên thanh công cụ chung: như nút "🔗 PDF" cũ — có link thì ẩn/hiện khung, chưa có thì mở ô nhập link.
+  const seenCmd = useRef(p.pdfCmd.n);
+  useEffect(() => {
+    if (p.pdfCmd.n === seenCmd.current) return;
+    seenCmd.current = p.pdfCmd.n;
+    if (p.pdfCmd.key !== note.key) return;
+    if (pdfUrl) setShowPdf(!showPdf);
+    else if (linkDraft !== null) setLinkDraft(null);
+    else { setLinkDraft(rawPdf ?? ""); setLinkError(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.pdfCmd.n]);
+
+  /** Tick ô việc cần làm ở khung Xem: đổi "[ ]" <-> "[x]" ngay trong nội dung. */
+  const toggleTask = (n: number) => {
+    const next = toggleTaskInText(lastLocal.current, n, maskFrontmatter(lastLocal.current));
+    if (next !== null) commit(next);
+  };
+
   const removeLink = () => {
     if (!confirm("Gỡ link PDF khỏi ghi chú này? Nội dung ghi chú vẫn giữ nguyên.")) return;
     commit(setPdfLink(lastLocal.current, null));
@@ -297,11 +323,6 @@ export default function EditorPane(p: Props) {
           <button onClick={() => p.onOpenPdf(note.key)} disabled={!note.has_file}
                   title={note.has_file ? "Mở file PDF gốc" : "Không có file PDF gốc"}>📕 PDF gốc</button>
         )}
-        <button className={pdfUrl && showPdf ? "active" : ""}
-                title={pdfUrl ? (showPdf ? "Ẩn khung PDF" : "Hiện khung PDF bên cạnh ghi chú") : "Đọc PDF từ link bên cạnh ghi chú (không lưu file)"}
-                onClick={() => { if (pdfUrl) setShowPdf(!showPdf); else { setLinkDraft(""); setLinkError(null); } }}>
-          🔗 PDF
-        </button>
         <button onClick={download} title="Tải về .md">⬇</button>
         <button className="danger" title="Xóa ghi chú" onClick={() => { if (confirm(`Xóa ghi chú “${note.title}”?`)) p.onDelete(note.key); }}>🗑</button>
       </div>
@@ -385,7 +406,8 @@ export default function EditorPane(p: Props) {
           )}
           {showRead && (
             <div className="read-pane" ref={readRef} style={{ fontSize: p.fontSize }}>
-              <Markdown text={maskFrontmatter(text)} exists={p.exists} onWikiLink={p.onOpenTitle} onTag={p.onTag} loadImage={p.loadImage} />
+              <Markdown text={maskFrontmatter(text)} exists={p.exists} onWikiLink={p.onOpenTitle} onTag={p.onTag} loadImage={p.loadImage}
+                        onToggleTask={toggleTask} />
             </div>
           )}
         </div>

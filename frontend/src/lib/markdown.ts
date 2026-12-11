@@ -304,3 +304,41 @@ export function parseBlocks(lines: string[], lineOffset: number): Block[] {
 export function parseMarkdown(text: string): Block[] {
   return parseBlocks(text.replace(/\r\n?/g, "\n").split("\n"), 0);
 }
+
+const TASK_LINE_RE = /^(\s*(?:>\s?)*\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])(\](?=\s))/;
+
+/**
+ * Đổi ô việc cần làm thứ `n` (đếm từ 0, theo thứ tự hiện ra ở khung Xem) giữa "[ ]" và "[x]".
+ * Bỏ qua các dòng trong khối mã ``` và khối công thức $$ giống bộ phân tích ở trên. `scan` là bản để dò
+ * (vd nội dung đã che frontmatter, cùng số dòng); mặc định là chính `text`. Không tìm thấy thì trả null.
+ */
+export function toggleTaskInText(text: string, n: number, scan = text): string | null {
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const lines = text.split(/\r?\n/);
+  const probe = scan.split(/\r?\n/);
+  let seen = 0;
+  for (let i = 0; i < probe.length; i++) {
+    const l = probe[i];
+    const f = l.match(FENCE_RE);
+    if (f) {
+      const closer = new RegExp(`^\\s*${f[2][0] === "`" ? "`" : "~"}{${f[2].length},}\\s*$`);
+      i++;
+      while (i < probe.length && !closer.test(probe[i])) i++;
+      continue;
+    }
+    if (MATH_OPEN_RE.test(l)) {
+      const first = l.trim().slice(2);
+      if (first.endsWith("$$") && first.length >= 2) continue;
+      let j = i + 1;
+      while (j < probe.length && !probe[j].trimEnd().endsWith("$$")) j++;
+      if (j < probe.length) i = j; // có $$ đóng: bỏ cả khối; thiếu thì phân tích tiếp như chữ thường
+      continue;
+    }
+    if (!TASK_LINE_RE.test(l)) continue;
+    if (seen++ !== n) continue;
+    if (!TASK_LINE_RE.test(lines[i] ?? "")) return null;
+    lines[i] = lines[i].replace(TASK_LINE_RE, (_, a: string, c: string, b: string) => a + (c === " " ? "x" : " ") + b);
+    return lines.join(eol);
+  }
+  return null;
+}

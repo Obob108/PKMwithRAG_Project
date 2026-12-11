@@ -135,7 +135,7 @@ code { font-family: var(--mono); background: var(--code-bg); padding: 1px 4px; b
 /* thanh bên trái + nút công cụ dùng chung (thanh tab, cạnh ô Địa chỉ) */
 .left-col { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg2); }
 .left-col > .sidebar { flex: 1; min-height: 0; }
-.tool-btn { width: 30px; height: 32px; flex: none; padding: 0; border: 0; background: transparent; font-size: calc(16px * var(--ui-scale)); border-radius: 8px; color: var(--muted); display: inline-grid; place-items: center; }
+.tool-btn { width: 36px; height: 36px; flex: none; padding: 0; border: 0; background: transparent; font-size: calc(16px * var(--ui-scale)); border-radius: 8px; color: var(--muted); display: inline-grid; place-items: center; }
 .tool-btn:hover:not(:disabled) { background: var(--bg3); color: var(--fg); }
 .tool-btn.active { background: var(--accent-bg); color: var(--accent); }
 /* avatar (menu Bắt đầu) */
@@ -276,6 +276,7 @@ code { font-family: var(--mono); background: var(--code-bg); padding: 1px 4px; b
 .md ul, .md ol { padding-left: 1.5em; }
 .md li.task { list-style: none; margin-left: -1.3em; }
 .md li.task input { width: auto; margin-right: 6px; }
+.md li.task > input:not(:disabled) { cursor: pointer; accent-color: var(--accent); width: 1.05em; height: 1.05em; vertical-align: -0.15em; }
 .md mark { background: rgba(224, 169, 59, 0.35); color: inherit; padding: 0 2px; }
 .table-wrap { overflow-x: auto; margin: 0.8em 0; }
 .md table { border-collapse: collapse; }
@@ -480,7 +481,7 @@ button.chip.active { background: var(--accent); color: #fff; }
 
 /* ---------------------------------------------------------------- icon nét vẽ tay (thay emoji) */
 .icon { display: block; flex: none; }
-.tool-btn .icon { transition: transform 0.15s ease; }
+.tool-btn .icon { width: 22px; height: 22px; transition: transform 0.15s ease; }
 .tool-btn:hover:not(:disabled) .icon { transform: translateY(-1px) rotate(-4deg); }
 .tool-btn.active { color: var(--accent); }
 .tab-icon { display: inline-flex; color: var(--muted); }
@@ -839,7 +840,7 @@ button.chip.active { background: var(--accent); color: #fff; }
 
 /* cụm nút công cụ cạnh ô "Địa chỉ" (thay cho hàng nút ở đầu thanh bên trái) */
 .os-tools { display: flex; align-items: center; gap: 2px; flex: none; padding-left: 6px; border-left: 1px solid var(--border); }
-.os-tools .tool-btn { width: 30px; height: 28px; border-radius: 4px; }
+.os-tools .tool-btn { width: 36px; height: 34px; border-radius: 4px; }
 .os-tools .tool-btn:hover:not(:disabled) { background: var(--bg3); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.6), inset -1px -1px 0 rgba(0, 0, 0, 0.08); }
 .start-group { padding: 8px 10px 2px; font-family: var(--pixel); font-size: calc(18px * var(--ui-scale)); letter-spacing: 0.5px; color: var(--accent); border-top: 1px dashed var(--border); margin-top: 2px; }
 .start-list > .start-group:first-child { border-top: 0; margin-top: 0; padding-top: 2px; }
@@ -911,7 +912,8 @@ button.chip.active { background: var(--accent); color: #fff; }
 
 /* điện thoại: thanh công cụ (ghi chú mới, thư mục mới, mở nhanh, graph, tải lên) ở cuối thanh tab */
 .tab-tools { display: flex; align-items: center; gap: 0; flex: none; padding-left: 4px; margin-left: 2px; border-left: 1px solid var(--border); }
-.tab-tools .tool-btn { width: 32px; }
+.tab-tools .tool-btn { width: 34px; }
+@media (max-width: 420px) { .tool-btn { width: 32px; } .tab-tools .tool-btn { width: 31px; } .tool-btn .icon { width: 20px; height: 20px; } }
 .panel { padding-top: 8px; }
 /* chừa chỗ trống cuối danh sách Tệp để chuột phải (tạo mới, tải lên, sắp xếp) dù có nhiều ghi chú */
 .left-col .panel > .file-list { padding-bottom: 56px; }
