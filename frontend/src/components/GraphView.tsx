@@ -25,17 +25,28 @@ interface Props {
   onMoveNote: (id: number, folderId: number | null) => void;
 }
 
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
+
 interface Colors {
   bg: string; fg: string; muted: string; accent: string; edge: string;
+  scale: number; // --ui-scale của giao diện (cỡ chữ chung), để nhãn graph to theo cùng tỉ lệ
 }
+
+/** Cỡ chữ nhãn gốc (px màn hình, trước khi nhân --ui-scale): ~14,9px với cỡ chữ mặc định. */
+const LABEL_PX = 13;
+/** Thu nhỏ quá mức này thì chỉ còn nhãn đang rê / chọn / khớp tìm kiếm / lân cận nút chọn. */
+const LABEL_FAR = 0.45;
 
 function readColors(): Colors {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
-  return { bg: v("--bg", "#1e1e1e"), fg: v("--fg", "#dcddde"), muted: v("--muted", "#999"), accent: v("--accent", "#1b7fa6"), edge: v("--edge", "#888") };
+  const scale = parseFloat(cs.getPropertyValue("--ui-scale")) || 1;
+  return {
+    bg: v("--bg", "#1e1e1e"), fg: v("--fg", "#dcddde"), muted: v("--muted", "#999"), accent: v("--accent", "#1b7fa6"), edge: v("--edge", "#888"),
+    scale: clamp(scale, 0.8, 1.6),
+  };
 }
 
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const DENSITY_KEY = "pkm.graph.density";
 function loadDensity(): Density {
   try {
@@ -425,6 +436,8 @@ export default function GraphView(p: Props) {
       }
       c.setLineDash([]);
 
+      // Cỡ chữ nhãn tính theo PIXEL MÀN HÌNH (không nhân theo zoom): luôn đọc được, chỉ to/nhỏ nhẹ trong khoảng ±10%.
+      const labelPx = LABEL_PX * col.scale * clamp(k, 0.9, 1.1);
       // Nút: màu = thư mục; hình tròn = ghi chú, hình vuông bo góc = PDF.
       const labelQ: { text: string; x: number; y: number; al: number; bold: boolean; pri: number }[] = [];
       const nodeBoxes: [number, number, number, number][] = []; // nhãn không được che lên nút
@@ -454,29 +467,34 @@ export default function GraphView(p: Props) {
           c.lineWidth = n.id === sel ? 3 : isMatch ? 2 : 1.5;
           c.stroke();
         }
-        const showLabel = (showLabels && (k > 0.9 || (hl?.has(n.id) ?? false) || meta.degree >= 4)) || n.id === hoverId.current || isMatch;
+        // Nhãn theo mức zoom: gần (k ≥ 0.9) hiện hết; vừa chỉ hiện nút nhiều liên kết; xa (k < LABEL_FAR) chỉ còn
+        // nhãn đang rê / chọn / khớp tìm kiếm / lân cận nút chọn để graph không rối. Chống chồng nhãn vẫn lọc thêm bên dưới.
+        const focusLabel = n.id === hoverId.current || isMatch || (hl?.has(n.id) ?? false);
+        const showLabel = (showLabels && (k >= 0.9 || (k >= LABEL_FAR && meta.degree >= 4) || focusLabel)) || n.id === hoverId.current || isMatch;
         if (showLabel && al > 0.3) {
-          const t = meta.title.length > 28 ? meta.title.slice(0, 27) + "…" : meta.title;
+          const max = k < 0.6 ? 22 : 28;
+          const t = meta.title.length > max ? meta.title.slice(0, max - 1) + "…" : meta.title;
           // ưu tiên: đang rê/chọn > khớp tìm kiếm > lân cận nút đang chọn > nút nhiều liên kết
           const pri = n.id === hoverId.current || n.id === sel ? 3 : isMatch ? 2 : hl?.has(n.id) ? 1 : 0;
-          labelQ.push({ text: t, x: sx, y: sy + rr + 13, al, bold: isMatch, pri: pri * 1000 + meta.degree });
+          labelQ.push({ text: t, x: sx, y: sy + rr + labelPx + 2, al, bold: isMatch || pri === 3, pri: pri * 1000 + meta.degree });
         }
       }
       // Nhãn vẽ sau mọi nút (không bị nút đè) và bỏ nhãn chồng lên nhãn đã vẽ; nhãn ưu tiên cao luôn hiện.
       labelQ.sort((p, q) => q.pri - p.pri);
       c.textAlign = "center";
-      const fontOf = (bold: boolean) => `${bold ? "600 12px" : "11px"} "Segoe UI", Roboto, system-ui, sans-serif`;
+      const fontOf = (bold: boolean) => `${bold ? 600 : 400} ${labelPx.toFixed(1)}px "Segoe UI", Roboto, system-ui, sans-serif`;
       const boxes = labelQ.map((l) => {
         c.font = fontOf(l.bold);
         const half = c.measureText(l.text).width / 2 + 3;
-        return [l.x - half, l.y - 10, l.x + half, l.y + 4] as [number, number, number, number];
+        return [l.x - half, l.y - labelPx, l.x + half, l.y + labelPx * 0.3] as [number, number, number, number];
       });
       for (const i of placeLabels(boxes, labelQ.map((l) => l.pri >= 3000), nodeBoxes)) {
         const l = labelQ[i];
         c.globalAlpha = l.al;
         c.font = fontOf(l.bold);
         // viền nền mỏng quanh chữ để đọc được cả khi đè lên cạnh
-        c.lineWidth = 3;
+        c.lineWidth = 3.5;
+        c.lineJoin = "round";
         c.strokeStyle = col.bg;
         c.strokeText(l.text, l.x, l.y);
         c.fillStyle = col.fg;
