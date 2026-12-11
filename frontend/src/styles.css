@@ -922,3 +922,18 @@ button.chip.active { background: var(--accent); color: #fff; }
 .panel { padding-top: 8px; }
 /* chừa chỗ trống cuối danh sách Tệp để chuột phải (tạo mới, tải lên, sắp xếp) dù có nhiều ghi chú */
 .left-col .panel > .file-list { padding-bottom: 56px; }
+
+/* Máy tính: icon / nút trên các thanh công cụ to hơn (dễ nhìn trên màn hình laptop 13–15 inch) */
+@media (min-width: 801px) {
+  .tabbar { min-height: 50px; }
+  .tool-btn { width: 44px; height: 44px; }
+  .tool-btn .icon { width: 27px; height: 27px; }
+  .os-tools .tool-btn { width: 44px; height: 40px; }
+  .os-address { padding-top: 4px; padding-bottom: 4px; }
+  .pane-toolbar { gap: 8px; padding: 8px 12px; }
+  .pane-toolbar > button, .pane-toolbar > .btn { font-size: calc(17px * var(--ui-scale)); padding: 6px 13px; min-height: 40px; }
+  .pane-toolbar .select { font-size: calc(15px * var(--ui-scale)); padding: 7px 10px; min-height: 40px; }
+  .seg button { font-size: calc(17px * var(--ui-scale)); padding: 6px 14px; min-height: 38px; }
+  .format-bar { gap: 4px; padding: 6px 12px; }
+  .format-bar button { font-size: calc(17px * var(--ui-scale)); min-width: 40px; padding: 5px 10px; }
+}
