@@ -22,6 +22,7 @@ export interface UiState {
   winMax: boolean;              // cửa sổ chính phóng to kín màn hình (máy tính); điện thoại luôn kín màn hình
   skin: number;                 // phiên bản giao diện đã áp (đổi giao diện lớn thì đặt lại mặc định một lần)
   collapsedFolders: number[]; // thư mục đang thu gọn ở thanh Tệp
+  splitRatio: number;           // chia 2 màn hình: tỉ lệ độ rộng khung trái (0.2..0.8)
 }
 
 const KEY = "pkm.ui";
@@ -33,7 +34,7 @@ export function defaultUi(): UiState {
   return {
     theme: "light", fontSize: 16, mode: "edit", leftOpen: !narrow(), rightOpen: false,
     leftTab: "files", rightTab: "links", leftW: 270, rightW: 300, chatUseGraph: true, chatSessionId: null,
-    chatOpen: false, chatPos: null, winMax: true, skin: SKIN, collapsedFolders: [],
+    chatOpen: false, chatPos: null, winMax: true, skin: SKIN, collapsedFolders: [], splitRatio: 0.5,
   };
 }
 
@@ -45,6 +46,7 @@ export function loadUi(): UiState {
     if (ui.rightTab !== "links" && ui.rightTab !== "outline") ui.rightTab = "links";
     ui.chatOpen = false;
     if (ui.skin !== SKIN) { ui.theme = "light"; ui.skin = SKIN; }
+    if (!(ui.splitRatio >= 0.2 && ui.splitRatio <= 0.8)) ui.splitRatio = 0.5;
     return ui;
   } catch {
     return defaultUi();

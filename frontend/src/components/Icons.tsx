@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export type IconName =
   | "new" | "search" | "graph" | "upload" | "chat" | "command" | "sync" | "settings"
-  | "menu" | "panel" | "plus" | "folder" | "folderPlus" | "clock" | "note" | "pdf" | "leaf" | "tag";
+  | "menu" | "panel" | "plus" | "folder" | "folderPlus" | "clock" | "note" | "pdf" | "leaf" | "tag" | "split";
 
 const P: Record<IconName, ReactNode> = {
   // trang giấy gấp góc + dấu cộng
@@ -57,6 +57,11 @@ const P: Record<IconName, ReactNode> = {
     <path d="M14.5 5.2v13.6M16.8 9h1.4M16.8 12h1.4" />
   </>),
   plus: (<><path d="M12 5.5v13M5.5 12h13" /></>),
+  // khung chia đôi trái / phải (mở 2 ghi chú cạnh nhau)
+  split: (<>
+    <rect x="3.8" y="5" width="16.4" height="14" rx="2.2" />
+    <path d="M12 5.2v13.6M6.5 9h3M6.5 12h3M14.5 9h3M14.5 12h3" />
+  </>),
   folder: (<>
     <path d="M3.8 7.2a1.7 1.7 0 0 1 1.7-1.7h3.7l2 2.2h7.3a1.7 1.7 0 0 1 1.7 1.7v7.9a1.7 1.7 0 0 1-1.7 1.7H5.5a1.7 1.7 0 0 1-1.7-1.7Z" />
   </>),

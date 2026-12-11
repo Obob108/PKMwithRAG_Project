@@ -42,6 +42,8 @@ interface LeftProps {
   onRenameNote: (key: string, title: string) => void;
   /** Xóa ghi chú (đã hỏi xác nhận ở thanh bên). */
   onDeleteNote: (key: string) => void;
+  /** Mở ghi chú ở khung bên cạnh (chia 2 màn hình). Không có trên điện thoại. */
+  onOpenBeside?: (key: string) => void;
 }
 
 export function LeftSidebar(p: LeftProps) {
@@ -331,6 +333,7 @@ function FilesPanel(p: LeftProps) {
         <ContextMenu x={menu.x} y={menu.y} openedAt={menu.at} onClose={closeMenu} label={`Ghi chú ${menuNote.title}`}
                      items={[
                        { label: "Mở", run: () => p.onOpenKey(menuNote.key) },
+                       ...(p.onOpenBeside ? [{ label: "Mở ở khung bên cạnh", run: () => p.onOpenBeside?.(menuNote.key) }] : []),
                        { label: "Đổi tên", hint: "F2", run: () => setRenaming(menuNote.key) },
                        { label: "Xóa", hint: "Del", danger: true, run: () => askDelete(menuNote) },
                      ]} />

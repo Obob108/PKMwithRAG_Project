@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Icon } from "./Icons.tsx";
 import type { LiveState } from "../lib/live.ts";
 import type { LocalNote } from "../lib/types.ts";
@@ -28,7 +29,12 @@ export interface TabView {
 
 interface TabBarProps {
   tabs: TabView[];
+  /** Tab của khung đang chọn. */
   activeId: string | null;
+  /** Chia 2 màn hình: tab đang hiện ở khung còn lại (tô nhẹ để biết nó cũng đang mở). */
+  otherId?: string | null;
+  /** Nút bật/tắt chia đôi; không truyền (điện thoại) thì ẩn nút. */
+  split?: { on: boolean; toggle: () => void };
   onSelect: (id: string) => void;
   onClose: (id: string) => void;
   onNew: () => void;
@@ -38,16 +44,22 @@ interface TabBarProps {
   onToggleLeft: () => void;
 }
 
-export function TabBar({ tabs, activeId, onSelect, onClose, onNew, onToggleRight, rightOpen, leftOpen, onToggleLeft }: TabBarProps) {
+export function TabBar({ tabs, activeId, otherId, split, onSelect, onClose, onNew, onToggleRight, rightOpen, leftOpen, onToggleLeft }: TabBarProps) {
   const icon = (k: TabView["kind"]) => <Icon name={k === "graph" ? "graph" : k === "pdf" ? "pdf" : "note"} size={15} />;
+  // Chuyển tab (bấm, phím tắt) thì cuộn tab đó vào tầm nhìn khi thanh tab bị tràn.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scrollRef.current?.querySelector<HTMLElement>(".tab.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeId]);
   return (
     <div className="tabbar" role="tablist">
       <button className={"tool-btn" + (leftOpen ? " active" : "")} title="Bật/tắt thanh bên trái" aria-label="Bật/tắt thanh bên trái"
               onClick={onToggleLeft}><Icon name="menu" /></button>
-      <div className="tabs-scroll">
+      <div className="tabs-scroll" ref={scrollRef}>
         {tabs.map((t) => (
           <div key={t.id} role="tab" aria-selected={t.id === activeId}
-               className={"tab" + (t.id === activeId ? " active" : "")}
+               className={"tab" + (t.id === activeId ? " active" : "") + (otherId && t.id === otherId ? " other-pane" : "")}
+               title={otherId && t.id === otherId ? "Đang mở ở khung bên kia" : undefined}
                onClick={() => onSelect(t.id)}
                onAuxClick={(e) => { if (e.button === 1) onClose(t.id); }}>
             <span className="tab-icon">{icon(t.kind)}</span>
@@ -59,6 +71,11 @@ export function TabBar({ tabs, activeId, onSelect, onClose, onNew, onToggleRight
         ))}
         <button className="tab-new" title="Ghi chú mới" aria-label="Ghi chú mới" onClick={onNew}><Icon name="plus" size={16} /></button>
       </div>
+      {split && (
+        <button className={"tool-btn" + (split.on ? " active" : "")} aria-pressed={split.on}
+                title={split.on ? "Tắt chia đôi màn hình (Ctrl+\\)" : "Chia đôi màn hình: mở 2 ghi chú cạnh nhau (Ctrl+\\)"}
+                aria-label="Bật/tắt chia đôi màn hình" onClick={split.toggle}><Icon name="split" /></button>
+      )}
       <button className={"tool-btn" + (rightOpen ? " active" : "")} title="Bật/tắt thanh bên phải" aria-label="Bật/tắt thanh bên phải" onClick={onToggleRight}><Icon name="panel" /></button>
     </div>
   );

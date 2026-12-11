@@ -221,7 +221,18 @@ function Workspace({ session, onLogout, live, demo }: {
   }, []);
 
   const [tabs, setTabs] = useState<Tab[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
+  const [activeId, setActiveId] = useState<string | null>(null); // tab ở khung trái (khung duy nhất khi không chia đôi)
+  // Chia 2 màn hình: khung phải hiện tab rightId; focusPane = khung đang chọn (tab bar, thanh bên, phím tắt theo khung này).
+  // Điện thoại không chia: chỉ hiện khung trái.
+  const [split, setSplit] = useState(false);
+  const [rightId, setRightId] = useState<string | null>(null);
+  const [focusPane, setFocusPane] = useState<"left" | "right">("left");
+  const splitOn = split && !narrow;
+  const focusedId = splitOn && focusPane === "right" ? rightId : activeId;
+  const paneRef = useRef({ splitOn, focusPane, activeId, rightId });
+  paneRef.current = { splitOn, focusPane, activeId, rightId };
   const [dialog, setDialog] = useState<Dialog>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [jump, setJump] = useState<{ line: number; nonce: number } | null>(null);
@@ -259,8 +270,16 @@ function Workspace({ session, onLogout, live, demo }: {
     });
   }, [byKey]);
   useEffect(() => {
-    if (activeId && !tabs.some((t) => t.id === activeId)) setActiveId(tabs.length ? tabs[tabs.length - 1].id : null);
-  }, [tabs, activeId]);
+    const ids = new Set(tabs.map((t) => t.id));
+    const rightOk = rightId !== null && ids.has(rightId);
+    if (rightId !== null && !rightOk) setRightId(null); // tab bên phải bị đóng: khung phải trống, chờ chọn ghi chú khác
+    if (activeId && !ids.has(activeId)) {
+      const cand = [...tabs].reverse().find((t) => t.id !== rightId);
+      if (cand) setActiveId(cand.id);
+      else if (rightOk) { setActiveId(rightId); setRightId(null); setFocusPane("left"); } // dồn tab bên phải sang trái
+      else setActiveId(null);
+    }
+  }, [tabs, activeId, rightId]);
 
   // Theo dõi trạng thái lập chỉ mục của các ghi chú vừa lưu.
   const notesRef = useRef(notes);
@@ -282,11 +301,50 @@ function Workspace({ session, onLogout, live, demo }: {
   }, [engine, demo]);
 
   // ---------------------------------------------------------------- mở / tạo
+  /** Hiện một tab đã mở: đang chia đôi thì vào khung đang chọn; tab đã nằm ở khung kia thì chỉ chuyển sang khung đó. */
+  const showTab = useCallback((id: string) => {
+    const s = paneRef.current;
+    if (!s.splitOn) return setActiveId(id);
+    if (id === s.activeId) return setFocusPane("left");
+    if (id === s.rightId) return setFocusPane("right");
+    if (s.focusPane === "right" || !s.activeId) {
+      if (!s.activeId) { setActiveId(id); setFocusPane("left"); } // khung trái đang trống thì lấp khung trái trước
+      else setRightId(id);
+    } else setActiveId(id);
+  }, []);
   const activate = useCallback((tab: Tab) => {
     setTabs((ts) => (ts.some((t) => t.id === tab.id) ? ts : [...ts, tab]));
-    setActiveId(tab.id);
+    showTab(tab.id);
     if (window.matchMedia("(max-width: 799px)").matches) setUiState((u) => ({ ...u, leftOpen: false, rightOpen: false }));
+  }, [showTab]);
+  /** Mở ghi chú ở khung bên cạnh (bật chia đôi nếu đang tắt). */
+  const openBeside = useCallback((key: string) => {
+    const id = `note:${key}`;
+    setTabs((ts) => (ts.some((t) => t.id === id) ? ts : [...ts, { id, kind: "note", key }]));
+    const s = paneRef.current;
+    setSplit(true);
+    setFocusPane("right");
+    if (id !== s.activeId) return setRightId(id);
+    // ghi chú đang ở khung trái: chuyển nó sang phải, khung trái lấy tab mở gần nhất khác (không có thì giữ nguyên)
+    const cand = [...tabsRef.current].reverse().find((t) => t.id !== id && t.id !== s.rightId) ?? tabsRef.current.find((t) => t.id === s.rightId);
+    if (cand) { setActiveId(cand.id); setRightId(id); }
+    else setRightId(null);
   }, []);
+  const toggleSplit = useCallback(() => {
+    const s = paneRef.current;
+    if (split) {
+      setActiveId(s.splitOn && s.focusPane === "right" && s.rightId ? s.rightId : s.activeId);
+      setRightId(null);
+      setFocusPane("left");
+      setSplit(false);
+      return;
+    }
+    // bật: khung phải lấy tab mở gần nhất khác tab hiện tại; không có thì để trống và chọn sẵn khung phải
+    const other = [...tabsRef.current].reverse().find((t) => t.id !== s.activeId);
+    setRightId(other?.id ?? null);
+    setFocusPane(other || !s.activeId ? "left" : "right");
+    setSplit(true);
+  }, [split]);
   const openKey = useCallback((key: string) => activate({ id: `note:${key}`, kind: "note", key }), [activate]);
   const openPdf = useCallback((key: string) => activate({ id: `pdf:${key}`, kind: "pdf", key }), [activate]);
   const openGraph = useCallback(() => activate({ id: "graph", kind: "graph" }), [activate]);
@@ -531,7 +589,7 @@ function Workspace({ session, onLogout, live, demo }: {
   }, [api, ui.chatUseGraph, ui.chatSessionId, demo, setUi, refreshChatSessions]);
 
   // ---------------------------------------------------------------- dẫn xuất cho giao diện
-  const active = tabs.find((t) => t.id === activeId) ?? null;
+  const active = tabs.find((t) => t.id === focusedId) ?? null; // tab của khung đang chọn
   activeKeyRef.current = active?.key ?? null;
   const activeNote = active?.key ? byKey.get(active.key) ?? null : null;
   const noteForPanels = active?.kind === "note" ? activeNote : null;
@@ -568,13 +626,14 @@ function Workspace({ session, onLogout, live, demo }: {
     { name: "Hỏi đáp trên ghi chú", hint: "", run: openChat },
     { name: "Chuyển chế độ chỉnh sửa / xem", hint: "Ctrl+E", group: "Hiển thị", run: toggleMode },
     { name: "Chế độ chia đôi (soạn + xem)", hint: "", run: () => setUi({ mode: "split" }) },
+    ...(narrow ? [] : [{ name: split ? "Tắt chia đôi màn hình" : "Chia đôi màn hình (2 ghi chú cạnh nhau)", hint: "Ctrl+\\", run: toggleSplit }]),
     { name: "Bật/tắt thanh bên trái", hint: "", run: () => setUi({ leftOpen: !ui.leftOpen }) },
     { name: "Bật/tắt thanh bên phải", hint: "", run: () => setUi({ rightOpen: !ui.rightOpen }) },
     { name: ui.theme === "dark" ? "Chuyển giao diện sáng" : "Chuyển giao diện tối", hint: "", run: () => setUi({ theme: ui.theme === "dark" ? "light" : "dark" }) },
     { name: "Đồng bộ ngay", hint: "", group: "Hệ thống", run: syncNow },
     { name: "Cài đặt", hint: "Ctrl+,", run: () => setDialog("settings") },
     { name: demo ? "Đăng nhập / Đăng ký" : "Đăng xuất", hint: "", danger: !demo, run: logoutChecked },
-  ], [newNote, openGraph, toggleMode, openChat, setUi, syncNow, ui.leftOpen, ui.rightOpen, ui.theme, logoutChecked, requestUpload, demo]);
+  ], [newNote, openGraph, toggleMode, openChat, setUi, syncNow, ui.leftOpen, ui.rightOpen, ui.theme, logoutChecked, requestUpload, demo, narrow, split, toggleSplit]);
 
   // ---------------------------------------------------------------- phím tắt
   useEffect(() => {
@@ -586,6 +645,7 @@ function Workspace({ session, onLogout, live, demo }: {
       const act: Record<string, () => void> = {
         n: () => newNote(), o: () => setDialog("switcher"), p: () => setDialog("palette"),
         g: openGraph, e: toggleMode, ",": () => setDialog("settings"),
+        "\\": () => { if (!narrow) toggleSplit(); },
       };
       if (act[k]) {
         e.preventDefault();
@@ -594,7 +654,7 @@ function Workspace({ session, onLogout, live, demo }: {
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [newNote, openGraph, toggleMode]);
+  }, [newNote, openGraph, toggleMode, toggleSplit, narrow]);
 
   // ---------------------------------------------------------------- kéo đổi độ rộng sidebar
   const drag = (side: "left" | "right") => (e: RPointerEvent) => {
@@ -614,6 +674,33 @@ function Workspace({ session, onLogout, live, demo }: {
     window.addEventListener("pointerup", up);
   };
 
+  // ---------------------------------------------------------------- chia 2 màn hình: vị trí 2 khung + kéo thanh giữa
+  const contentRef = useRef<HTMLDivElement>(null);
+  const paneStyle = (side: "left" | "right") => (side === "left"
+    ? { right: `calc(${(1 - ui.splitRatio) * 100}% + 3px)` }
+    : { left: `calc(${ui.splitRatio * 100}% + 3px)` });
+  const dragSplit = (e: RPointerEvent<HTMLDivElement>) => {
+    const box = contentRef.current?.getBoundingClientRect();
+    if (!box || box.width === 0) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId); // vẫn nhận sự kiện khi rê qua khung PDF (iframe)
+    el.classList.add("dragging");
+    const move = (ev: PointerEvent) => {
+      const r = Math.min(0.8, Math.max(0.2, (ev.clientX - box.left) / box.width));
+      setUiState((u) => ({ ...u, splitRatio: Math.round(r * 1000) / 1000 }));
+    };
+    const up = () => {
+      el.classList.remove("dragging");
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  };
+
   const leftEl = ui.leftOpen && (
     <LeftSidebar
       notes={notes} activeKey={active?.key ?? null} tab={ui.leftTab} setTab={(t) => setUi({ leftTab: t })}
@@ -622,7 +709,7 @@ function Workspace({ session, onLogout, live, demo }: {
       onNew={(folderId) => newNote(undefined, "", folderId ?? null)} onUpload={requestUpload}
       folders={folders} collapsed={ui.collapsedFolders} onToggleFolder={toggleFolder} onMove={moveNote}
       onDropFiles={dropFiles} onCreateFolder={createFolder} onRenameFolder={renameFolder} onDeleteFolder={deleteFolder}
-      onRenameNote={renameNote} onDeleteNote={deleteNote}
+      onRenameNote={renameNote} onDeleteNote={deleteNote} onOpenBeside={narrow ? undefined : openBeside}
     />
   );
   const chatProps: ChatProps = {
@@ -661,7 +748,7 @@ function Workspace({ session, onLogout, live, demo }: {
   const [winMin, setWinMin] = useState(false);
   // Mở ghi chú / hộp thoại từ bất kỳ đâu (cá hỏi đáp, menu Bắt đầu...) thì cửa sổ chính hiện lại.
   useEffect(() => { if (dialog) setWinMin(false); }, [dialog]);
-  useEffect(() => { setWinMin(false); }, [activeId, tabs.length]);
+  useEffect(() => { setWinMin(false); }, [focusedId, tabs.length]);
   const restoreThen = (run: () => void) => () => { setWinMin(false); run(); };
   const winTitle = active ? (tabViews.find((t) => t.id === active.id)?.title || "Chưa đặt tên") : "Máy của tôi";
   const folderOf = (n: LocalNote | null) => (n?.folder_id != null ? folders.find((f) => f.id === n.folder_id)?.name ?? null : null);
@@ -711,11 +798,13 @@ function Workspace({ session, onLogout, live, demo }: {
         )}
         <main className="main">
           <TabBar
-            tabs={tabViews} activeId={activeId} onSelect={setActiveId} onClose={closeTab} onNew={() => newNote()}
+            tabs={tabViews} activeId={focusedId} onSelect={showTab} onClose={closeTab} onNew={() => newNote()}
+            otherId={splitOn ? (focusPane === "right" ? activeId : rightId) : null}
+            split={narrow ? undefined : { on: split, toggle: toggleSplit }}
             onToggleRight={() => setUi({ rightOpen: !ui.rightOpen })} rightOpen={ui.rightOpen}
             leftOpen={ui.leftOpen} onToggleLeft={() => setUi({ leftOpen: !ui.leftOpen })}
           />
-          <div className="content">
+          <div className={"content" + (splitOn && tabs.length > 0 ? " split" : "")} ref={contentRef}>
             {tabs.length === 0 && (
               <Home
                 username={session.username} notes={notes} folders={folders} tagCount={tagCounts.length} theme={ui.theme}
@@ -723,12 +812,36 @@ function Workspace({ session, onLogout, live, demo }: {
                 onUpload={() => requestUpload()} onChat={openChat} onOpenKey={openKey}
               />
             )}
+            {splitOn && tabs.length > 0 && (["left", "right"] as const).map((side) => (side === "left" ? !activeId : !rightId) && (
+              <div key={`empty-${side}`} className={"tab-panel split-empty" + (focusPane === side ? " focused" : "")}
+                   style={paneStyle(side)} onPointerDown={() => setFocusPane(side)}>
+                <div className="empty-state">
+                  <b>Khung {side === "left" ? "trái" : "phải"} đang trống</b><br />
+                  Bấm vào đây rồi chọn một tab ở trên hoặc một ghi chú ở thanh bên để mở vào khung này.<br />
+                  <span className="muted small">Mẹo: chuột phải / nhấn giữ ghi chú ở thanh Tệp → “Mở ở khung bên cạnh”.</span>
+                </div>
+              </div>
+            ))}
+            {splitOn && tabs.length > 0 && (
+              <div className="split-divider" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh độ rộng hai khung"
+                   style={{ left: `calc(${ui.splitRatio * 100}% - 3px)` }} onPointerDown={dragSplit}
+                   onDoubleClick={() => setUi({ splitRatio: 0.5 })} title="Kéo để chỉnh độ rộng · bấm đúp để chia đều" />
+            )}
             {tabs.map((t) => {
               const n = t.key ? byKey.get(t.key) : undefined;
-              const shown = t.id === activeId;
+              const side = t.id === activeId ? "left" : splitOn && t.id === rightId ? "right" : null;
+              const shown = side !== null;
+              const panelProps = {
+                className: "tab-panel" + (splitOn && side ? " in-split" + (focusPane === side ? " focused" : "") : ""),
+                hidden: !shown,
+                style: splitOn && side ? paneStyle(side) : undefined,
+                // bấm / gõ vào khung nào thì khung đó thành khung đang chọn
+                onPointerDownCapture: splitOn && side ? () => setFocusPane(side) : undefined,
+                onFocusCapture: splitOn && side ? () => setFocusPane(side) : undefined,
+              };
               if (t.kind === "graph") {
                 return (
-                  <div key={t.id} className="tab-panel" hidden={!shown}>
+                  <div key={t.id} {...panelProps}>
                     <GraphView api={api} activeNoteId={noteForPanels?.id ?? null} refreshKey={graphKey} visible={shown}
                                notes={notes} folders={folders} online={online}
                                onOpenNote={(id) => void openId(id)} onOpenPdf={openPdfById}
@@ -738,7 +851,7 @@ function Workspace({ session, onLogout, live, demo }: {
               }
               if (!n) return null;
               return (
-                <div key={t.id} className="tab-panel" hidden={!shown}>
+                <div key={t.id} {...panelProps}>
                   {t.kind === "pdf" ? (
                     <PdfViewer note={n} api={api} onOpenNote={() => openKey(n.key)} />
                   ) : (
@@ -750,7 +863,7 @@ function Workspace({ session, onLogout, live, demo }: {
                       folders={folders} onMove={moveNote}
                       onUploadImage={uploadImage} loadImage={loadImage}
                       loadPdfLink={demo ? undefined : loadPdfLink}
-                      jump={shown ? jump : null}
+                      jump={t.id === focusedId ? jump : null}
                     />
                   )}
                 </div>
