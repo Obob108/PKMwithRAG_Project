@@ -373,6 +373,15 @@ function Workspace({ session, onLogout, live, demo }: {
     if (changed) flash(`Đã cập nhật liên kết trong ${changed} ghi chú`);
   }, [engine, flash]);
 
+  /** Đổi tên từ thanh bên (sửa tại chỗ): như sửa ô tiêu đề trong trình soạn thảo, kèm cập nhật [[liên kết]]. */
+  const renameNote = useCallback((key: string, title: string) => {
+    const n = notesRef.current.find((x) => x.key === key);
+    const t = title.trim();
+    if (!n || !t || t === n.title) return;
+    engine.edit(key, { title: t });
+    renamed(key, n.title, t);
+  }, [engine, renamed]);
+
   // ---------------------------------------------------------------- tải lên
   const upload = useCallback(async (files: FileList | File[]) => {
     let last: string | null = null;
@@ -613,6 +622,7 @@ function Workspace({ session, onLogout, live, demo }: {
       onNew={(folderId) => newNote(undefined, "", folderId ?? null)} onUpload={requestUpload}
       folders={folders} collapsed={ui.collapsedFolders} onToggleFolder={toggleFolder} onMove={moveNote}
       onDropFiles={dropFiles} onCreateFolder={createFolder} onRenameFolder={renameFolder} onDeleteFolder={deleteFolder}
+      onRenameNote={renameNote} onDeleteNote={deleteNote}
     />
   );
   const chatProps: ChatProps = {

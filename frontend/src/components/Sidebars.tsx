@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icons.tsx";
 import { CozyEmpty, PlantCorner } from "./Cozy.tsx";
 import type { DragEvent, ReactNode } from "react";
@@ -38,6 +38,10 @@ interface LeftProps {
   /** Đổi tên thư mục: trả về thông báo lỗi (để hiện ngay ô nhập) hoặc null nếu thành công. */
   onRenameFolder: (id: number, name: string) => Promise<string | null>;
   onDeleteFolder: (folder: Folder, count: number) => void;
+  /** Đổi tên ghi chú (App cập nhật luôn các [[liên kết]] trỏ tới tên cũ). */
+  onRenameNote: (key: string, title: string) => void;
+  /** Xóa ghi chú (đã hỏi xác nhận ở thanh bên). */
+  onDeleteNote: (key: string) => void;
 }
 
 export function LeftSidebar(p: LeftProps) {
@@ -74,9 +78,9 @@ function hasDragType(e: DragEvent, t: string): boolean {
   return Array.from(e.dataTransfer.types).includes(t);
 }
 
-/** Ô nhập tên thư mục (tạo mới hoặc đổi tên): Enter lưu, Esc hủy, bấm ra ngoài cũng lưu. */
-function FolderNameInput({ initial, onSubmit, onCancel }: {
-  initial: string; onSubmit: (name: string) => Promise<string | null>; onCancel: () => void;
+/** Ô sửa tên tại chỗ (thư mục, ghi chú): Enter lưu, Esc hủy (giữ tên cũ), bấm ra ngoài cũng lưu. */
+function NameInput({ initial, onSubmit, onCancel, placeholder = "Tên thư mục", className = "folder-input", maxLength = 100 }: {
+  initial: string; onSubmit: (name: string) => Promise<string | null>; onCancel: () => void; placeholder?: string; className?: string; maxLength?: number;
 }) {
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -96,8 +100,8 @@ function FolderNameInput({ initial, onSubmit, onCancel }: {
     if (err) setError(err);
   };
   return (
-    <div className="folder-input">
-      <input autoFocus value={value} placeholder="Tên thư mục" maxLength={100}
+    <div className={className}>
+      <input autoFocus value={value} placeholder={placeholder} maxLength={maxLength}
              onChange={(e) => { setValue(e.target.value); setError(null); }}
              onFocus={(e) => e.target.select()}
              onKeyDown={(e) => {
@@ -178,19 +182,87 @@ function FilesPanel(p: LeftProps) {
     },
   });
 
+  // ---------------------------------------------------------------- đổi tên / xóa ghi chú ngay trong danh sách
+  const [renaming, setRenaming] = useState<string | null>(null); // key ghi chú đang sửa tên tại chỗ
+  const [menu, setMenu] = useState<NoteMenuState | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const suppressClick = useRef(false); // nhấn giữ đã mở menu: bỏ qua cú "click" đi kèm khi nhấc tay
+  const cancelPress = () => {
+    if (press.current) window.clearTimeout(press.current.timer);
+    press.current = null;
+  };
+  useEffect(() => cancelPress, []);
+
+  const askDelete = (n: LocalNote) => {
+    if (confirm(`Xóa ghi chú “${n.title || "Chưa đặt tên"}”?\nGhi chú sẽ bị xóa trên mọi thiết bị.`)) p.onDeleteNote(n.key);
+  };
+  const submitRename = async (n: LocalNote, name: string): Promise<string | null> => {
+    if (p.notes.some((x) => x.key !== n.key && fold(x.title) === fold(name))) return "Đã có ghi chú tên này";
+    p.onRenameNote(n.key, name);
+    setRenaming(null);
+    return null;
+  };
+
   const noteRow = (n: LocalNote, nested: boolean): ReactNode => (
     <li key={n.key}>
-      <button className={"file-item" + (n.key === p.activeKey ? " active" : "") + (nested ? " nested" : "") + (n.key === dragKey ? " dragging" : "")}
-              draggable onClick={() => p.onOpenKey(n.key)} title={n.title}
-              onDragStart={(e) => { e.dataTransfer.setData(NOTE_MIME, n.key); e.dataTransfer.effectAllowed = "move"; setDragKey(n.key); }}
-              onDragEnd={() => { setDragKey(null); setOver(null); }}>
-        <span className="file-icon">{icon(n)}</span>
-        <span className="file-title">{n.title || "Chưa đặt tên"}</span>
-        {n.has_conflict && <span title="Có xung đột">⚠</span>}
-        {(n.dirty || n.id === null) && <span className="dot" title="Chưa đồng bộ" />}
-      </button>
+      {renaming === n.key ? (
+        <NameInput initial={n.title} placeholder="Tên ghi chú" maxLength={200} className={"folder-input note-input" + (nested ? " nested" : "")}
+                   onCancel={() => setRenaming(null)} onSubmit={(name) => submitRename(n, name)} />
+      ) : (
+        <div className={"note-row" + (menu?.key === n.key ? " menu-open" : "")}>
+          <button className={"file-item" + (n.key === p.activeKey ? " active" : "") + (nested ? " nested" : "") + (n.key === dragKey ? " dragging" : "")}
+                  draggable title={n.title}
+                  onClick={() => {
+                    if (suppressClick.current) { suppressClick.current = false; return; }
+                    p.onOpenKey(n.key);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "F2") { e.preventDefault(); setRenaming(n.key); }
+                    else if (e.key === "Delete") { e.preventDefault(); askDelete(n); }
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    cancelPress();
+                    setMenu({ key: n.key, x: e.clientX, y: e.clientY, at: Date.now() });
+                  }}
+                  // Điện thoại: nhấn giữ ~0,5 s để mở menu Đổi tên / Xóa (iOS không có sự kiện chuột phải)
+                  onPointerDown={(e) => {
+                    suppressClick.current = false;
+                    if (e.pointerType === "mouse") return;
+                    cancelPress();
+                    const { clientX: x, clientY: y } = e;
+                    press.current = {
+                      x, y,
+                      timer: window.setTimeout(() => {
+                        press.current = null;
+                        suppressClick.current = true;
+                        navigator.vibrate?.(12);
+                        setMenu({ key: n.key, x, y, at: Date.now() });
+                      }, 500),
+                    };
+                  }}
+                  onPointerMove={(e) => {
+                    const st = press.current;
+                    if (st && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10) cancelPress();
+                  }}
+                  onPointerUp={cancelPress} onPointerCancel={cancelPress}
+                  onDragStart={(e) => { cancelPress(); e.dataTransfer.setData(NOTE_MIME, n.key); e.dataTransfer.effectAllowed = "move"; setDragKey(n.key); }}
+                  onDragEnd={() => { setDragKey(null); setOver(null); }}>
+            <span className="file-icon">{icon(n)}</span>
+            <span className="file-title">{n.title || "Chưa đặt tên"}</span>
+            {n.has_conflict && <span title="Có xung đột">⚠</span>}
+            {(n.dirty || n.id === null) && <span className="dot" title="Chưa đồng bộ" />}
+          </button>
+          <span className="note-actions">
+            <button title="Đổi tên (F2)" aria-label={`Đổi tên ghi chú ${n.title}`} onClick={() => setRenaming(n.key)}>✎</button>
+            <button title="Xóa ghi chú (Delete)" aria-label={`Xóa ghi chú ${n.title}`} className="danger" onClick={() => askDelete(n)}>🗑</button>
+          </span>
+        </div>
+      )}
     </li>
   );
+  const menuNote = menu ? p.notes.find((x) => x.key === menu.key) ?? null : null;
 
   const filtering = !!p.tagFilter;
   const rootNotes = byFolder.get(null) ?? [];
@@ -222,7 +294,7 @@ function FilesPanel(p: LeftProps) {
           return (
             <li key={`f${f.id}`} className={"folder" + (over === f.id ? " drop-over" : "")} {...dropProps(f.id)}>
               {editing === f.id ? (
-                <FolderNameInput initial={f.name} onCancel={() => setEditing(null)}
+                <NameInput initial={f.name} onCancel={() => setEditing(null)}
                                  onSubmit={async (name) => { const err = await p.onRenameFolder(f.id, name); if (!err) setEditing(null); return err; }} />
               ) : (
                 <div className="folder-row">
@@ -255,6 +327,69 @@ function FilesPanel(p: LeftProps) {
         )}
         {rootNotes.map((n) => noteRow(n, false))}
       </ul>
+      {menu && menuNote && (
+        <ContextMenu x={menu.x} y={menu.y} openedAt={menu.at} onClose={closeMenu} label={`Ghi chú ${menuNote.title}`}
+                     items={[
+                       { label: "Mở", run: () => p.onOpenKey(menuNote.key) },
+                       { label: "Đổi tên", hint: "F2", run: () => setRenaming(menuNote.key) },
+                       { label: "Xóa", hint: "Del", danger: true, run: () => askDelete(menuNote) },
+                     ]} />
+      )}
+    </div>
+  );
+}
+
+interface NoteMenuState { key: string; x: number; y: number; at: number }
+export interface MenuItem { label: string; hint?: string; danger?: boolean; run: () => void }
+
+/** Menu ngữ cảnh kiểu máy tính cổ (chuột phải / nhấn giữ). Tự nằm gọn trong màn hình; Esc, cuộn hoặc bấm ra ngoài để đóng. */
+export function ContextMenu({ x, y, items, onClose, openedAt, label }: {
+  x: number; y: number; items: MenuItem[]; onClose: () => void; openedAt: number; label: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    setPos({ left: Math.max(4, Math.min(x, window.innerWidth - width - 4)), top: Math.max(4, Math.min(y, window.innerHeight - height - 4)) });
+    el.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+  }, [x, y]);
+  useEffect(() => {
+    const away = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) onClose(); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.stopPropagation(); onClose(); return; }
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      const btns = Array.from(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+      const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+      btns[(i + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length]?.focus();
+    };
+    document.addEventListener("pointerdown", away, true);
+    document.addEventListener("keydown", key, true);
+    window.addEventListener("resize", onClose);
+    window.addEventListener("blur", onClose);
+    document.addEventListener("scroll", onClose, true);
+    return () => {
+      document.removeEventListener("pointerdown", away, true);
+      document.removeEventListener("keydown", key, true);
+      window.removeEventListener("resize", onClose);
+      window.removeEventListener("blur", onClose);
+      document.removeEventListener("scroll", onClose, true);
+    };
+  }, [onClose]);
+  return (
+    <div ref={ref} className="ctx-menu" role="menu" aria-label={label} style={pos} onContextMenu={(e) => e.preventDefault()}>
+      {items.map((it) => (
+        <button key={it.label} role="menuitem" className={"ctx-item" + (it.danger ? " danger" : "")}
+                onClick={() => {
+                  if (Date.now() - openedAt < 350) return; // cú chạm vừa mở menu bằng nhấn giữ, không phải chọn lệnh
+                  onClose();
+                  it.run();
+                }}>
+          <span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}
+        </button>
+      ))}
     </div>
   );
 }

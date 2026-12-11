@@ -845,3 +845,35 @@ button.chip.active { background: var(--accent); color: #fff; }
 .start-item { padding: 5px 10px; }
 .start-item.danger { color: var(--danger); }
 .start-item.danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+
+/* ---------------------------------------------------------------- ghi chú ở thanh Tệp: đổi tên / xóa tại chỗ */
+.note-row { position: relative; display: flex; align-items: center; border-radius: 8px; }
+.note-row .file-item { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.note-actions { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; gap: 1px; opacity: 0; pointer-events: none; transition: opacity 0.1s; }
+/* máy có chuột: rê vào (hoặc Tab tới) thì hiện ✎ / 🗑. Máy cảm ứng không hiện icon: nhấn giữ để mở menu. */
+@media (hover: hover) {
+  .note-row:hover .file-item, .note-row:focus-within .file-item { padding-right: 58px; }
+  .note-row:hover .note-actions, .note-row:focus-within .note-actions { opacity: 1; pointer-events: auto; }
+}
+.note-actions button { border: 0; background: transparent; padding: 2px 6px; font-size: calc(12px * var(--ui-scale)); color: var(--muted); }
+.note-actions button:hover:not(:disabled) { color: var(--fg); background: var(--bg2); }
+.note-actions button.danger:hover:not(:disabled) { color: var(--danger); }
+.note-row.menu-open .file-item { background: var(--bg3); }
+.note-input.nested { padding-left: 26px; }
+.ctx-menu {
+  position: fixed; z-index: 80; min-width: 180px; padding: 3px; display: flex; flex-direction: column;
+  background: var(--bg); border: 2px solid var(--os-frame); border-radius: 4px;
+  box-shadow: 3px 4px 0 rgba(36, 80, 76, 0.18), 0 10px 26px rgba(20, 70, 70, 0.28); animation: chat-pop 0.1s ease-out;
+}
+.ctx-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 12px; border-radius: 3px; }
+.ctx-item:hover:not(:disabled), .ctx-item:focus-visible { background: var(--accent); color: #fff; outline: none; }
+.ctx-item:hover kbd, .ctx-item:focus-visible kbd { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.5); }
+.ctx-item.danger { color: var(--danger); }
+.ctx-item.danger:hover:not(:disabled), .ctx-item.danger:focus-visible { background: var(--danger); color: #fff; }
+@media (pointer: coarse) { .ctx-item { padding: 11px 14px; } }
+@media (prefers-reduced-motion: reduce) { .ctx-menu { animation: none; } }
+/* chữ to hơn: cụm nút ẩn của thư mục không chiếm chỗ của tên khi chưa rê chuột (máy cảm ứng vẫn luôn hiện) */
+@media (hover: hover) {
+  .folder-actions { display: none; }
+  .folder-row:hover .folder-actions, .folder-row:focus-within .folder-actions { display: flex; opacity: 1; }
+}
