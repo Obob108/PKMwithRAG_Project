@@ -99,3 +99,18 @@ def test_endpoint_requires_login_and_returns_pdf_without_storing(tmp_path, monke
         assert r.status_code == 415 and "PDF" in r.json()["detail"]
     assert calls == ["https://x.vn/a.pdf", "https://x.vn/bad"]
     assert not list(tmp_path.rglob("*.pdf"))  # khong ghi file nao xuong dia
+
+
+def test_tls_context_adds_only_intermediates_and_keeps_full_chain_check():
+    import ssl
+
+    from app.services import pdf_proxy
+
+    ctx = pdf_proxy.tls_context()
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
+    assert not ctx.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN  # chung chi them vao khong tu lam goc duoc
+    extra = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    extra.load_verify_locations(cafile=str(pdf_proxy.EXTRA_INTERMEDIATES))
+    certs = extra.get_ca_certs()
+    assert certs and all(c["subject"] != c["issuer"] for c in certs)  # khong cai nao tu ky
+    assert any(dict(x[0] for x in c["subject"]).get("commonName") == "Root YE" for c in certs)

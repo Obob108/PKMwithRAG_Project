@@ -14,14 +14,32 @@ Chong SSRF (nguoi dung bat may chu goi vao mang noi bo, vd http://127.0.0.1:5433
 Han che da biet: van con khe DNS rebinding (ten mien doi IP giua luc kiem tra va luc ket noi). Du cho do an ~10
 nguoi dung; chat hon thi ket noi thang vao IP da kiem tra.
 """
+import functools
 import ipaddress
 import socket
+import ssl
+from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 
 import httpx
 
 MAX_REDIRECTS = 5
 USER_AGENT = "Mozilla/5.0 (compatible; RFW-PDF-Viewer/1.0)"
+EXTRA_INTERMEDIATES = Path(__file__).with_name("extra_intermediates.crt")
+
+
+@functools.lru_cache(maxsize=1)
+def tls_context() -> ssl.SSLContext:
+    """Goc tin cay cua certifi + vai chung chi TRUNG GIAN (extra_intermediates.crt) de noi chuoi cho cac trang gui
+    thieu (trinh duyet tu tai phan thieu qua AIA, Python thi khong). Tat PARTIAL_CHAIN: chuoi van phai ket thuc o mot
+    goc tu ky trong certifi, cac chung chi them vao khong the tu minh lam goc tin cay."""
+    import certifi
+
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    if EXTRA_INTERMEDIATES.exists():
+        ctx.load_verify_locations(cafile=str(EXTRA_INTERMEDIATES))
+    ctx.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+    return ctx
 
 
 class ProxyError(Exception):
@@ -68,7 +86,8 @@ def fetch_pdf(url: str, *, max_bytes: int, timeout: float = 20.0, check=check_pu
     """Tai PDF (trong bo nho) -> (noi dung, ten file). Nem ProxyError voi thong bao tieng Viet cho nguoi dung."""
     headers = {"User-Agent": USER_AGENT, "Accept": "application/pdf,*/*;q=0.8"}
     try:
-        with httpx.Client(timeout=timeout, follow_redirects=False, headers=headers, transport=transport) as client:
+        with httpx.Client(timeout=timeout, follow_redirects=False, headers=headers, transport=transport,
+                          verify=tls_context()) as client:
             for _ in range(MAX_REDIRECTS + 1):
                 check(url)
                 with client.stream("GET", url) as r:
@@ -100,5 +119,10 @@ def fetch_pdf(url: str, *, max_bytes: int, timeout: float = 20.0, check=check_pu
             raise ProxyError(502, "Trang gốc chuyển hướng quá nhiều lần")
     except httpx.TimeoutException:
         raise ProxyError(504, "Trang gốc phản hồi quá chậm, thử lại sau")
+    except httpx.ConnectError as e:
+        if "CERTIFICATE_VERIFY_FAILED" in str(e):
+            raise ProxyError(502, "Chứng chỉ bảo mật (HTTPS) của trang gốc không kiểm tra được nên máy chủ không tải hộ. "
+                                  "Hãy chọn “Trực tiếp” hoặc mở tab mới.")
+        raise ProxyError(502, "Không kết nối được tới trang gốc")
     except httpx.HTTPError:
         raise ProxyError(502, "Không kết nối được tới trang gốc")
