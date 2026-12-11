@@ -15,6 +15,9 @@
   --node-md: #7fd3c6;
   --node-pdf: #f2875c;
   --edge: #5f7f79;
+  /* graph: cạnh [[liên kết]] / gợi ý đã ✓ (nét liền) và cạnh gợi ý AI (nét đứt); không trùng màu thư mục */
+  --edge-strong: #b4d0d9;
+  --edge-ai: #7d9f98;
   --code-bg: #1f3837;
   --paper-dots: rgba(127, 211, 198, 0.05);
   --sage: #7fd3c6;
@@ -48,6 +51,8 @@
   --node-md: #3fa7a0;
   --node-pdf: #f2875c;
   --edge: #a4bdb6;
+  --edge-strong: #35596a; /* xanh than: tương phản 7.4:1 trên nền #fffdf6 */
+  --edge-ai: #7f9993;     /* đậm hơn --edge cũ (3:1 thay vì ~1.9:1) */
   --code-bg: #f2efe1;
   --paper-dots: rgba(63, 154, 146, 0.07);
   --sage: #3f9a92;
@@ -369,8 +374,8 @@ button.icon { border: 0; background: transparent; padding: 2px 6px; font-size: c
 .neighbor-list button .dot { flex: none; }
 .nl-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .neighbor-list button.active { background: var(--accent-bg); color: var(--accent); }
-.edge-wiki { stroke: var(--accent); stroke-width: 2; }
-.edge-sem { stroke: var(--edge); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.edge-wiki { stroke: var(--edge-strong); stroke-width: 2; }
+.edge-sem { stroke: var(--edge-ai); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .graph-legend { position: absolute; left: 10px; top: 10px; width: 220px; max-width: calc(100% - 20px); max-height: 40%; overflow: auto; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; gap: 4px; }
 .graph-legend.collapsed { width: auto; padding: 4px; }
 .graph-legend ul { list-style: none; margin: 0; padding: 0; }

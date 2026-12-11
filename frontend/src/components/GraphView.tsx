@@ -4,7 +4,7 @@ import type { KeyboardEvent } from "react";
 import type { HttpApi } from "../lib/api.ts";
 import {
   boundsOf, buildView, createSim, DENSITY_HINT, DENSITY_LABEL, densityCutoffs, folderColors, folderKey, hitTest,
-  highlightSet, isSettled, matchNodes, NO_FOLDER_COLOR, placeLabels, relevance, RELEVANCE_LABEL, similarityPct, stepSim,
+  highlightSet, isSettled, matchNodes, NO_FOLDER_COLOR, placeLabels, relevance, RELEVANCE_LABEL, shade, similarityPct, stepSim,
 } from "../lib/graphModel.ts";
 import type { Density, GEdge, GNode, GraphData, SearchMode, Sim, SimNode } from "../lib/graphModel.ts";
 import { displayTitle, extractTags } from "../lib/text.ts";
@@ -28,21 +28,28 @@ interface Props {
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 interface Colors {
-  bg: string; fg: string; muted: string; accent: string; edge: string;
+  bg: string; fg: string; muted: string; accent: string;
+  edgeStrong: string; // cạnh [[liên kết]] / gợi ý đã ✓ (--edge-strong)
+  edgeAi: string;     // cạnh gợi ý AI (--edge-ai)
   scale: number; // --ui-scale của giao diện (cỡ chữ chung), để nhãn graph to theo cùng tỉ lệ
 }
 
-/** Cỡ chữ nhãn gốc (px màn hình, trước khi nhân --ui-scale): ~14,9px với cỡ chữ mặc định. */
-const LABEL_PX = 13;
-/** Thu nhỏ quá mức này thì chỉ còn nhãn đang rê / chọn / khớp tìm kiếm / lân cận nút chọn. */
+/** Cỡ chữ nhãn gốc (px màn hình, trước khi nhân --ui-scale): ~13,7px với cỡ chữ mặc định. */
+const LABEL_PX = 12;
+/** Thu nhỏ quá mức này thì chỉ còn nhãn của nút lớn (nhiều liên kết nhất) / đang chọn / đang rê / khớp tìm kiếm. */
 const LABEL_FAR = 0.45;
+/** Từ mức zoom này trở lên: mọi nút đều có thể có nhãn (nếu không chồng lên nhãn / nút khác). */
+const LABEL_ALL = 0.6;
+/** Độ đậm của nút / cạnh không liên quan khi đang chọn hoặc rê một nút (hay đang tìm kiếm). */
+const DIM = 0.15;
 
 function readColors(): Colors {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   const scale = parseFloat(cs.getPropertyValue("--ui-scale")) || 1;
   return {
-    bg: v("--bg", "#1e1e1e"), fg: v("--fg", "#dcddde"), muted: v("--muted", "#999"), accent: v("--accent", "#1b7fa6"), edge: v("--edge", "#888"),
+    bg: v("--bg", "#1e1e1e"), fg: v("--fg", "#dcddde"), muted: v("--muted", "#999"), accent: v("--accent", "#1b7fa6"),
+    edgeStrong: v("--edge-strong", "#35596a"), edgeAi: v("--edge-ai", "#7f9993"),
     scale: clamp(scale, 0.8, 1.6),
   };
 }
@@ -283,8 +290,14 @@ export default function GraphView(p: Props) {
   }, [selected, view]);
 
   // Trạng thái mới nhất cho vòng vẽ (tránh dựng lại vòng lặp mỗi lần đổi).
-  const live = useRef({ view, selectedId: selected ? selected.id : null, matches: matchVisible, labels, colorOf });
-  live.current = { view, selectedId: selected ? selected.id : null, matches: matchVisible, labels, colorOf };
+  // "Nút lớn": 10% nút nhiều liên kết nhất (ít nhất 4 liên kết): vẫn có nhãn khi thu nhỏ rất xa.
+  const bigDeg = useMemo(() => {
+    const d = view.nodes.map((n) => n.degree).sort((a, b) => b - a);
+    return Math.max(4, d[Math.floor(d.length * 0.1)] ?? 0);
+  }, [view]);
+  const live = useRef({ view, selectedId: selected ? selected.id : null, matches: matchVisible, labels, colorOf, bigDeg });
+  live.current = { view, selectedId: selected ? selected.id : null, matches: matchVisible, labels, colorOf, bigDeg };
+  const outline = useRef(new Map<string, string>()); // màu viền đậm hơn của từng màu nút (tính một lần)
 
   // Dựng mô phỏng mới khi dữ liệu hiển thị đổi, giữ vị trí cũ để graph không "nhảy".
   useEffect(() => {
@@ -386,13 +399,13 @@ export default function GraphView(p: Props) {
         } else tf.current = nt;
         moving = true;
       }
-      const { view: v, selectedId: sel, matches, labels: showLabels, colorOf: colorFn } = live.current;
+      const { view: v, selectedId: sel, matches, labels: showLabels, colorOf: colorFn, bigDeg: big } = live.current;
       const focus = hoverId.current ?? sel; // rê chuột ưu tiên hơn nút đang chọn
       const hl = highlightSet(v.edges, focus);
       let animating = false;
       for (const n of v.nodes) {
         const isMatch = matches?.has(n.id) ?? false;
-        const ta = hl ? (hl.has(n.id) ? 1 : 0.12) : matches ? (isMatch ? 1 : 0.13) : 1;
+        const ta = hl ? (hl.has(n.id) ? 1 : DIM) : matches ? (isMatch ? 1 : DIM) : 1;
         const ts = matches && isMatch ? 1.6 : n.id === hoverId.current ? 1.25 : 1;
         for (const [store, target] of [[alphas.current, ta], [scales.current, ts]] as const) {
           const cur = store.get(n.id) ?? target;
@@ -414,30 +427,41 @@ export default function GraphView(p: Props) {
       const alphaOf = (id: number) => alphas.current.get(id) ?? 1;
 
       const info = new Map(v.nodes.map((n) => [n.id, n]));
-      // Cạnh: [[liên kết]] = nét liền, đậm; ngữ nghĩa = nét đứt, độ đậm theo độ tương đồng.
+      // Cạnh: [[liên kết]] / gợi ý đã ✓ = nét liền ~2px màu --edge-strong; gợi ý AI = nét đứt ~1.5px màu --edge-ai,
+      // độ đậm theo độ tương đồng (tối thiểu 0.45). Đang chọn / rê một nút: cạnh của nó màu accent, đậm hơn;
+      // cạnh khác mờ còn DIM. Vẽ 3 lớp (AI → liên kết → cạnh của nút đang chọn) để nét quan trọng nằm trên.
+      const lw = clamp(k, 0.85, 1.2); // độ dày gần như cố định trên màn hình
+      const layers: [GEdge[], GEdge[], GEdge[]] = [[], [], []];
       for (const e of v.edges) {
-        const a = sim.nodes[sim.index.get(e.source) ?? -1];
-        const b = sim.nodes[sim.index.get(e.target) ?? -1];
-        if (!a || !b) continue;
         const touches = focus !== null && (e.source === focus || e.target === focus);
-        const sem = clamp(e.semantic_score ?? 0.5, 0, 1);
-        const strong = e.wiki || !!e.accepted; // do người dùng viết [[…]] hoặc đã ✓ gợi ý
-        // gợi ý AI nối hai thư mục khác nhau: mờ hơn khi không chọn nút nào, để các cụm dễ đọc
-        const cross = folderKey(info.get(e.source)?.folder_id) !== folderKey(info.get(e.target)?.folder_id);
-        const base = touches ? 1 : strong ? 0.75 : (0.3 + 0.45 * sem) * (cross ? 0.45 : 1);
-        c.globalAlpha = Math.min(alphaOf(e.source), alphaOf(e.target)) * base;
-        c.strokeStyle = touches || strong ? col.accent : col.edge;
-        c.lineWidth = (touches ? 2 : strong ? 1.6 : 1) * clamp(k, 0.6, 1.4);
-        c.setLineDash(strong ? [] : [5 * clamp(k, 0.6, 1.4), 4 * clamp(k, 0.6, 1.4)]);
-        c.beginPath();
-        c.moveTo(tx + a.x * k, ty + a.y * k);
-        c.lineTo(tx + b.x * k, ty + b.y * k);
-        c.stroke();
+        layers[touches ? 2 : e.wiki || e.accepted ? 1 : 0].push(e);
+      }
+      for (const layer of layers) {
+        for (const e of layer) {
+          const a = sim.nodes[sim.index.get(e.source) ?? -1];
+          const b = sim.nodes[sim.index.get(e.target) ?? -1];
+          if (!a || !b) continue;
+          const touches = focus !== null && (e.source === focus || e.target === focus);
+          const sem = clamp(e.semantic_score ?? 0.5, 0, 1);
+          const strong = e.wiki || !!e.accepted; // do người dùng viết [[…]] hoặc đã ✓ gợi ý
+          // gợi ý AI nối hai thư mục khác nhau: nhạt hơn chút (×0.8) để các cụm dễ đọc
+          const cross = folderKey(info.get(e.source)?.folder_id) !== folderKey(info.get(e.target)?.folder_id);
+          const base = touches ? 1 : strong ? 0.85 : Math.max(0.45, (0.5 + 0.4 * sem) * (cross ? 0.8 : 1));
+          const fade = focus !== null ? (touches ? 1 : DIM) : Math.min(alphaOf(e.source), alphaOf(e.target));
+          c.globalAlpha = fade * base;
+          c.strokeStyle = touches ? col.accent : strong ? col.edgeStrong : col.edgeAi;
+          c.lineWidth = (touches ? (strong ? 2.8 : 2.2) : strong ? 2 : 1.5) * lw;
+          c.setLineDash(strong ? [] : [6 * lw, 4 * lw]);
+          c.beginPath();
+          c.moveTo(tx + a.x * k, ty + a.y * k);
+          c.lineTo(tx + b.x * k, ty + b.y * k);
+          c.stroke();
+        }
       }
       c.setLineDash([]);
 
       // Cỡ chữ nhãn tính theo PIXEL MÀN HÌNH (không nhân theo zoom): luôn đọc được, chỉ to/nhỏ nhẹ trong khoảng ±10%.
-      const labelPx = LABEL_PX * col.scale * clamp(k, 0.9, 1.1);
+      const labelPx = LABEL_PX * col.scale * clamp(k, 0.95, 1.05);
       // Nút: màu = thư mục; hình tròn = ghi chú, hình vuông bo góc = PDF.
       const labelQ: { text: string; x: number; y: number; al: number; bold: boolean; pri: number }[] = [];
       const nodeBoxes: [number, number, number, number][] = []; // nhãn không được che lên nút
@@ -452,25 +476,38 @@ export default function GraphView(p: Props) {
         const isMatch = matches?.has(n.id) ?? false;
         if (al > 0.3) nodeBoxes.push([sx - rr - 2, sy - rr - 2, sx + rr + 2, sy + rr + 2]);
         c.globalAlpha = al;
-        c.fillStyle = colorFn(meta);
-        if (isMatch) {
-          c.shadowColor = colorFn(meta);
-          c.shadowBlur = 14;
-        }
+        const fill = colorFn(meta);
+        let ring = outline.current.get(fill);
+        if (!ring) outline.current.set(fill, (ring = shade(fill, -0.3)));
         c.beginPath();
         if (meta.source === "pdf") c.roundRect(sx - rr, sy - rr, rr * 2, rr * 2, rr * 0.35);
         else c.arc(sx, sy, rr, 0, Math.PI * 2);
+        // quầng màu nền quanh nút: tách nút khỏi các đường nối đi vào nó
+        c.lineWidth = 4;
+        c.strokeStyle = col.bg;
+        c.stroke();
+        c.fillStyle = fill;
+        if (isMatch) {
+          c.shadowColor = fill;
+          c.shadowBlur = 14;
+        }
         c.fill();
         c.shadowBlur = 0;
+        // viền mỏng đậm hơn màu nút: nút sáng vẫn rõ mép trên nền sáng
+        c.lineWidth = 1.25;
+        c.strokeStyle = ring;
+        c.stroke();
         if (n.id === sel || n.id === hoverId.current || isMatch) {
           c.strokeStyle = n.id === sel ? col.accent : col.fg;
           c.lineWidth = n.id === sel ? 3 : isMatch ? 2 : 1.5;
           c.stroke();
         }
-        // Nhãn theo mức zoom: gần (k ≥ 0.9) hiện hết; vừa chỉ hiện nút nhiều liên kết; xa (k < LABEL_FAR) chỉ còn
-        // nhãn đang rê / chọn / khớp tìm kiếm / lân cận nút chọn để graph không rối. Chống chồng nhãn vẫn lọc thêm bên dưới.
-        const focusLabel = n.id === hoverId.current || isMatch || (hl?.has(n.id) ?? false);
-        const showLabel = (showLabels && (k >= 0.9 || (k >= LABEL_FAR && meta.degree >= 4) || focusLabel)) || n.id === hoverId.current || isMatch;
+        // Nhãn theo mức zoom: k ≥ LABEL_ALL hiện hết (chống chồng nhãn bên dưới lọc bớt, ưu tiên nút nhiều liên kết);
+        // vừa: nút ≥ 4 liên kết + lân cận nút đang chọn; xa (k < LABEL_FAR): chỉ nút lớn.
+        // Nút đang rê / chọn / khớp tìm kiếm luôn có nhãn.
+        const pinned = n.id === hoverId.current || n.id === sel || isMatch;
+        const byZoom = k >= LABEL_ALL || (k >= LABEL_FAR ? meta.degree >= 4 || (hl?.has(n.id) ?? false) : meta.degree >= big);
+        const showLabel = pinned || (showLabels && byZoom);
         if (showLabel && al > 0.3) {
           const max = k < 0.6 ? 22 : 28;
           const t = meta.title.length > max ? meta.title.slice(0, max - 1) + "…" : meta.title;
@@ -488,7 +525,8 @@ export default function GraphView(p: Props) {
         const half = c.measureText(l.text).width / 2 + 3;
         return [l.x - half, l.y - labelPx, l.x + half, l.y + labelPx * 0.3] as [number, number, number, number];
       });
-      for (const i of placeLabels(boxes, labelQ.map((l) => l.pri >= 3000), nodeBoxes)) {
+      // Thu nhỏ rất xa: các nút dồn sát nhau, nếu bắt nhãn tránh mọi nút thì nút lớn cũng mất nhãn → chỉ tránh chồng nhãn.
+      for (const i of placeLabels(boxes, labelQ.map((l) => l.pri >= 3000), k < LABEL_FAR ? [] : nodeBoxes)) {
         const l = labelQ[i];
         c.globalAlpha = l.al;
         c.font = fontOf(l.bold);

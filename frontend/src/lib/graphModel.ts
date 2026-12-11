@@ -39,12 +39,22 @@ export function folderKey(folderId: number | null | undefined): string {
   return folderId == null ? "none" : String(folderId);
 }
 
-// 12 màu phân biệt rõ, đọc được trên cả nền sáng và tối. Thư mục thứ 13 trở đi quay vòng (đổi độ sáng).
+// 10 màu tông biển / san hô (không tím), bão hòa vừa phải. Mỗi màu tương phản ≥ 3:1 với CẢ nền sáng #fffdf6 lẫn
+// nền tối #172a2b (độ sáng tương đối 0.17–0.28). Xếp sao cho các thư mục đầu tiên khác nhau rõ nhất.
+// Không trùng màu cạnh [[liên kết]] (--edge-strong) hay accent. Thư mục thứ 11 trở đi quay vòng (đổi độ sáng).
 export const FOLDER_PALETTE = [
-  "#4e79a7", "#f28e2b", "#59a14f", "#e15759", "#b07aa1", "#edc948",
-  "#76b7b2", "#ff9da7", "#9c755f", "#86bcb6", "#d37295", "#a0cbe8",
+  "#3575bf", // xanh biển
+  "#e0703a", // cam san hô
+  "#2e9a5e", // xanh lá biển
+  "#b5851c", // vàng cát
+  "#d4524a", // đỏ san hô
+  "#168f9e", // xanh lam ngọc
+  "#9c7246", // nâu cát
+  "#6f8c2e", // xanh rêu
+  "#d9706a", // hồng cá hồi
+  "#5d7f99", // xanh thép
 ];
-export const NO_FOLDER_COLOR = "#9a9aa2";
+export const NO_FOLDER_COLOR = "#82938f"; // xám rêu: ghi chú không thuộc thư mục nào
 
 /** Gán màu cố định theo thứ tự id thư mục (ổn định khi thêm thư mục mới). */
 export function folderColors(folders: { id: number }[]): Map<string, string> {
@@ -56,7 +66,8 @@ export function folderColors(folders: { id: number }[]): Map<string, string> {
   return m;
 }
 
-function shade(hex: string, amt: number): string {
+/** Làm đậm (amt < 0) hoặc nhạt (amt > 0) một màu #rrggbb. */
+export function shade(hex: string, amt: number): string {
   const n = parseInt(hex.slice(1), 16);
   const ch = (v: number) => Math.round(Math.min(255, Math.max(0, amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(ch);
