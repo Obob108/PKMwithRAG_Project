@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./Icons.tsx";
 import { CozyEmpty, PlantCorner } from "./Cozy.tsx";
 import type { DragEvent, ReactNode } from "react";
@@ -33,8 +34,12 @@ interface LeftProps {
   onToggleFolder: (id: number) => void;
   onMove: (key: string, folderId: number | null) => void;
   onDropFiles: (files: FileList, folderId: number | null) => void;
-  /** Tạo thư mục, trả về thư mục vừa tạo; lỗi thì App tự báo và trả về null. */
-  onCreateFolder: (name: string) => Promise<Folder | null>;
+  onCreateFolder: () => void;
+  /** Thư mục đang sửa tên tại chỗ (App đặt ngay sau khi tạo thư mục mới từ thanh công cụ). */
+  editingFolder: number | null;
+  setEditingFolder: (id: number | null) => void;
+  sort: "recent" | "name";
+  setSort: (s: "recent" | "name") => void;
   /** Đổi tên thư mục: trả về thông báo lỗi (để hiện ngay ô nhập) hoặc null nếu thành công. */
   onRenameFolder: (id: number, name: string) => Promise<string | null>;
   onDeleteFolder: (folder: Folder, count: number) => void;
@@ -117,22 +122,9 @@ function NameInput({ initial, onSubmit, onCancel, placeholder = "Tên thư mục
 }
 
 function FilesPanel(p: LeftProps) {
-  const [sort, setSort] = useState<"recent" | "name">("recent");
-  const [editing, setEditing] = useState<null | number>(null); // id thư mục đang đổi tên tại chỗ
-  const creating = useRef(false);
-
-  // Tạo ngay với tên mặc định ("Thư mục mới", trùng thì "Thư mục mới 2"...), rồi mở ô đổi tên tại chỗ:
-  // Enter lưu tên mới, Esc / để nguyên thì giữ tên mặc định.
-  const createFolderNow = async () => {
-    if (creating.current) return;
-    creating.current = true;
-    const taken = new Set(p.folders.map((f) => fold(f.name)));
-    let name = "Thư mục mới";
-    for (let i = 2; taken.has(fold(name)); i++) name = `Thư mục mới ${i}`;
-    const f = await p.onCreateFolder(name);
-    creating.current = false;
-    if (f) setEditing(f.id);
-  };
+  const { sort, setSort } = p;
+  const editing = p.editingFolder; // id thư mục đang đổi tên tại chỗ
+  const setEditing = p.setEditingFolder;
   const [dragKey, setDragKey] = useState<string | null>(null);
   const [over, setOver] = useState<DropTarget>(null);
 
@@ -206,6 +198,7 @@ function FilesPanel(p: LeftProps) {
     return null;
   };
 
+  // Ghi chú: bấm = mở, NHÁY ĐÚP = đổi tên tại chỗ, chuột phải / nhấn giữ = menu (mở bên cạnh, đổi tên, xóa).
   const noteRow = (n: LocalNote, nested: boolean): ReactNode => (
     <li key={n.key}>
       {renaming === n.key ? (
@@ -219,12 +212,14 @@ function FilesPanel(p: LeftProps) {
                     if (suppressClick.current) { suppressClick.current = false; return; }
                     p.onOpenKey(n.key);
                   }}
+                  onDoubleClick={() => { cancelPress(); setRenaming(n.key); }}
                   onKeyDown={(e) => {
                     if (e.key === "F2") { e.preventDefault(); setRenaming(n.key); }
                     else if (e.key === "Delete") { e.preventDefault(); askDelete(n); }
                   }}
                   onContextMenu={(e) => {
                     e.preventDefault();
+                    e.stopPropagation(); // không mở menu của vùng trống
                     cancelPress();
                     setMenu({ key: n.key, x: e.clientX, y: e.clientY, at: Date.now() });
                   }}
@@ -256,36 +251,27 @@ function FilesPanel(p: LeftProps) {
             {n.has_conflict && <span title="Có xung đột">⚠</span>}
             {(n.dirty || n.id === null) && <span className="dot" title="Chưa đồng bộ" />}
           </button>
-          <span className="note-actions">
-            <button title="Đổi tên (F2)" aria-label={`Đổi tên ghi chú ${n.title}`} onClick={() => setRenaming(n.key)}>✎</button>
-            <button title="Xóa ghi chú (Delete)" aria-label={`Xóa ghi chú ${n.title}`} className="danger" onClick={() => askDelete(n)}>🗑</button>
-          </span>
         </div>
       )}
     </li>
   );
-  const menuNote = menu ? p.notes.find((x) => x.key === menu.key) ?? null : null;
+  const menuNote = menu?.key ? p.notes.find((x) => x.key === menu.key) ?? null : null;
 
   const filtering = !!p.tagFilter;
   const rootNotes = byFolder.get(null) ?? [];
 
   return (
-    <div className="panel" {...dropProps("root")}>
-      <div className="panel-actions">
-        <button className="icon-btn" onClick={() => p.onNew()} title="Ghi chú mới" aria-label="Ghi chú mới"><Icon name="new" size={16} /></button>
-        <button className="icon-btn" onClick={() => void createFolderNow()} title="Tạo thư mục mới" aria-label="Tạo thư mục mới"><Icon name="folderPlus" size={16} /></button>
-        <button className="icon-btn" onClick={() => p.onUpload()} title="Tải lên .md / .pdf" aria-label="Tải lên"><Icon name="upload" size={16} /></button>
-        <button className="icon-btn" onClick={() => setSort(sort === "recent" ? "name" : "recent")} title="Đổi cách sắp xếp">
-          {sort === "recent" ? <><Icon name="clock" size={15} /> Mới nhất</> : "A–Z"}
-        </button>
-      </div>
+    // Thanh bên trái chỉ còn danh mục; nút tạo / tải lên nằm ở thanh công cụ bên phải. Chuột phải vào chỗ trống:
+    // tạo mới, tải lên, đổi cách sắp xếp.
+    <div className="panel" {...dropProps("root")}
+         onContextMenu={(e) => { e.preventDefault(); setMenu({ key: null, x: e.clientX, y: e.clientY, at: Date.now() }); }}>
       {p.tagFilter && (
         <div className="chip-row">
           <span className="chip">#{p.tagFilter} <button aria-label="Bỏ lọc" onClick={() => p.setTagFilter(null)}>×</button></span>
         </div>
       )}
       {list.length === 0 && p.folders.length === 0 && (
-        <div className="muted pad">{p.notes.length === 0 ? "Chưa có ghi chú. Bấm “✚ Mới” hoặc tải lên file." : "Không có ghi chú phù hợp."}</div>
+        <div className="muted pad">{p.notes.length === 0 ? "Chưa có ghi chú. Bấm nút Ghi chú mới ở thanh công cụ hoặc tải lên file." : "Không có ghi chú phù hợp."}</div>
       )}
 
       <ul className="file-list">
@@ -332,17 +318,25 @@ function FilesPanel(p: LeftProps) {
       {menu && menuNote && (
         <ContextMenu x={menu.x} y={menu.y} openedAt={menu.at} onClose={closeMenu} label={`Ghi chú ${menuNote.title}`}
                      items={[
-                       { label: "Mở", run: () => p.onOpenKey(menuNote.key) },
                        ...(p.onOpenBeside ? [{ label: "Mở ở khung bên cạnh", run: () => p.onOpenBeside?.(menuNote.key) }] : []),
-                       { label: "Đổi tên", hint: "F2", run: () => setRenaming(menuNote.key) },
+                       { label: "Đổi tên", hint: "Nháy đúp", run: () => setRenaming(menuNote.key) },
                        { label: "Xóa", hint: "Del", danger: true, run: () => askDelete(menuNote) },
+                     ]} />
+      )}
+      {menu && menu.key === null && (
+        <ContextMenu x={menu.x} y={menu.y} openedAt={menu.at} onClose={closeMenu} label="Thanh Tệp"
+                     items={[
+                       { label: "Ghi chú mới", run: () => p.onNew() },
+                       { label: "Thư mục mới", run: p.onCreateFolder },
+                       { label: "Tải lên .md / .pdf", run: () => p.onUpload() },
+                       { label: sort === "recent" ? "Sắp xếp: A–Z" : "Sắp xếp: mới nhất trước", run: () => setSort(sort === "recent" ? "name" : "recent") },
                      ]} />
       )}
     </div>
   );
 }
 
-interface NoteMenuState { key: string; x: number; y: number; at: number }
+interface NoteMenuState { key: string | null; x: number; y: number; at: number } // key null = menu vùng trống
 export interface MenuItem { label: string; hint?: string; danger?: boolean; run: () => void }
 
 /** Menu ngữ cảnh kiểu máy tính cổ (chuột phải / nhấn giữ). Tự nằm gọn trong màn hình; Esc, cuộn hoặc bấm ra ngoài để đóng. */
@@ -381,7 +375,9 @@ export function ContextMenu({ x, y, items, onClose, openedAt, label }: {
       document.removeEventListener("scroll", onClose, true);
     };
   }, [onClose]);
-  return (
+  // portal ra <body>: cửa sổ chính là một lớp xếp chồng riêng (z-index thấp hơn thanh tác vụ), để trong đó thì menu
+  // mở gần đáy màn hình bị thanh tác vụ che.
+  return createPortal(
     <div ref={ref} className="ctx-menu" role="menu" aria-label={label} style={pos} onContextMenu={(e) => e.preventDefault()}>
       {items.map((it) => (
         <button key={it.label} role="menuitem" className={"ctx-item" + (it.danger ? " danger" : "")}
@@ -393,7 +389,8 @@ export function ContextMenu({ x, y, items, onClose, openedAt, label }: {
           <span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}
         </button>
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

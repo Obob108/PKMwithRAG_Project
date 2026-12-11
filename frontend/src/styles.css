@@ -153,8 +153,6 @@ code { font-family: var(--mono); background: var(--code-bg); padding: 1px 4px; b
 .side-tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 8px 4px; border-bottom: 2px solid transparent; }
 .side-tabs button.active { color: var(--fg); border-bottom-color: var(--accent); }
 .panel { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; padding: 6px; }
-.panel-actions { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 4px; }
-.panel-actions button { padding: 4px 8px; font-size: calc(12px * var(--ui-scale)); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 5px 8px; }
 .row:hover { background: var(--bg3); }
 .row.unresolved { color: var(--muted); font-style: italic; }
@@ -491,8 +489,6 @@ button.chip.active { background: var(--accent); color: #fff; }
 .menu-item { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .menu-item .icon, .menu-glyph { width: 16px; color: var(--muted); text-align: center; }
 .menu-item.danger .menu-glyph { color: var(--danger); }
-.panel-actions .icon-btn { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); background: transparent; border-color: var(--border); border-radius: 8px; padding: 4px 8px; }
-.panel-actions .icon-btn:hover:not(:disabled) { color: var(--accent); background: var(--bg3); }
 .file-icon { display: inline-flex; align-items: center; }
 .note-icon { color: var(--muted); }
 .note-icon.pdf { color: var(--accent); }
@@ -851,18 +847,9 @@ button.chip.active { background: var(--accent); color: #fff; }
 .start-item.danger { color: var(--danger); }
 .start-item.danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
 
-/* ---------------------------------------------------------------- ghi chú ở thanh Tệp: đổi tên / xóa tại chỗ */
+/* ---------------------------------------------------------------- ghi chú ở thanh Tệp: nháy đúp đổi tên, chuột phải / nhấn giữ mở menu */
 .note-row { position: relative; display: flex; align-items: center; border-radius: 8px; }
 .note-row .file-item { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.note-actions { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; gap: 1px; opacity: 0; pointer-events: none; transition: opacity 0.1s; }
-/* máy có chuột: rê vào (hoặc Tab tới) thì hiện ✎ / 🗑. Máy cảm ứng không hiện icon: nhấn giữ để mở menu. */
-@media (hover: hover) {
-  .note-row:hover .file-item, .note-row:focus-within .file-item { padding-right: 58px; }
-  .note-row:hover .note-actions, .note-row:focus-within .note-actions { opacity: 1; pointer-events: auto; }
-}
-.note-actions button { border: 0; background: transparent; padding: 2px 6px; font-size: calc(12px * var(--ui-scale)); color: var(--muted); }
-.note-actions button:hover:not(:disabled) { color: var(--fg); background: var(--bg2); }
-.note-actions button.danger:hover:not(:disabled) { color: var(--danger); }
 .note-row.menu-open .file-item { background: var(--bg3); }
 .note-input.nested { padding-left: 26px; }
 .ctx-menu {
@@ -921,3 +908,10 @@ button.chip.active { background: var(--accent); color: #fff; }
 .install-guide-note { margin: 0; padding: 4px 16px 10px; font-size: 13px; color: #67807b; }
 .install-guide-ok { display: block; margin: 0 16px 14px auto; padding: 6px 18px; border-radius: 4px; color: #fff; font-weight: 600; background: #2f948c; border: 1px solid #23706a; }
 @media (prefers-reduced-motion: reduce) { .install-guide { animation: none; } }
+
+/* điện thoại: thanh công cụ (ghi chú mới, thư mục mới, mở nhanh, graph, tải lên) ở cuối thanh tab */
+.tab-tools { display: flex; align-items: center; gap: 0; flex: none; padding-left: 4px; margin-left: 2px; border-left: 1px solid var(--border); }
+.tab-tools .tool-btn { width: 32px; }
+.panel { padding-top: 8px; }
+/* chừa chỗ trống cuối danh sách Tệp để chuột phải (tạo mới, tải lên, sắp xếp) dù có nhiều ghi chú */
+.left-col .panel > .file-list { padding-bottom: 56px; }

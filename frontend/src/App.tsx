@@ -505,6 +505,22 @@ function Workspace({ session, onLogout, live, demo }: {
       return null;
     }
   }, [engine, flash]);
+  // Thư mục mới (thanh công cụ / chuột phải ở thanh Tệp): tạo ngay "Thư mục mới" (trùng thì "Thư mục mới 2"...),
+  // mở thanh Tệp và cho sửa tên tại chỗ. Enter lưu, Esc giữ tên mặc định.
+  const [editingFolder, setEditingFolder] = useState<number | null>(null);
+  const creatingFolder = useRef(false);
+  const newFolder = useCallback(async () => {
+    if (creatingFolder.current) return;
+    creatingFolder.current = true;
+    const taken = new Set(engine.getFolders().map((f) => fold(f.name)));
+    let name = "Thư mục mới";
+    for (let i = 2; taken.has(fold(name)); i++) name = `Thư mục mới ${i}`;
+    const f = await createFolder(name);
+    creatingFolder.current = false;
+    if (!f) return;
+    setUiState((u) => ({ ...u, leftOpen: true, leftTab: "files" }));
+    setEditingFolder(f.id);
+  }, [engine, createFolder]);
   const renameFolder = useCallback(async (id: number, name: string): Promise<string | null> => {
     try {
       await engine.renameFolder(id, name);
@@ -644,12 +660,14 @@ function Workspace({ session, onLogout, live, demo }: {
     { name: "Chế độ chia đôi (soạn + xem)", hint: "", run: () => setUi({ mode: "split" }) },
     ...(narrow ? [] : [{ name: split ? "Tắt chia đôi màn hình" : "Chia đôi màn hình (2 ghi chú cạnh nhau)", hint: "Ctrl+\\", run: toggleSplit }]),
     { name: "Bật/tắt thanh bên trái", hint: "", run: () => setUi({ leftOpen: !ui.leftOpen }) },
+    { name: ui.fileSort === "recent" ? "Sắp xếp ghi chú: A–Z" : "Sắp xếp ghi chú: mới nhất trước", hint: "",
+      run: () => setUi({ fileSort: ui.fileSort === "recent" ? "name" : "recent" }) },
     { name: "Bật/tắt thanh bên phải", hint: "", run: () => setUi({ rightOpen: !ui.rightOpen }) },
     { name: ui.theme === "dark" ? "Chuyển giao diện sáng" : "Chuyển giao diện tối", hint: "", run: () => setUi({ theme: ui.theme === "dark" ? "light" : "dark" }) },
     { name: "Đồng bộ ngay", hint: "", group: "Hệ thống", run: syncNow },
     { name: "Cài đặt", hint: "Ctrl+,", run: () => setDialog("settings") },
     { name: demo ? "Đăng nhập / Đăng ký" : "Đăng xuất", hint: "", danger: !demo, run: logoutChecked },
-  ], [newNote, openGraph, toggleMode, openChat, setUi, syncNow, ui.leftOpen, ui.rightOpen, ui.theme, logoutChecked, requestUpload, demo, narrow, split, toggleSplit, cycleTab]);
+  ], [newNote, openGraph, toggleMode, openChat, setUi, syncNow, ui.leftOpen, ui.rightOpen, ui.theme, ui.fileSort, logoutChecked, requestUpload, demo, narrow, split, toggleSplit, cycleTab]);
 
   // ---------------------------------------------------------------- phím tắt
   useEffect(() => {
@@ -738,7 +756,9 @@ function Workspace({ session, onLogout, live, demo }: {
       api={api} online={online} onOpenKey={openKey} onOpenId={(id) => void openId(id)}
       onNew={(folderId) => newNote(undefined, "", folderId ?? null)} onUpload={requestUpload}
       folders={folders} collapsed={ui.collapsedFolders} onToggleFolder={toggleFolder} onMove={moveNote}
-      onDropFiles={dropFiles} onCreateFolder={createFolder} onRenameFolder={renameFolder} onDeleteFolder={deleteFolder}
+      onDropFiles={dropFiles} onCreateFolder={() => void newFolder()} onRenameFolder={renameFolder} onDeleteFolder={deleteFolder}
+      editingFolder={editingFolder} setEditingFolder={setEditingFolder}
+      sort={ui.fileSort} setSort={(s) => setUi({ fileSort: s })}
       onRenameNote={renameNote} onDeleteNote={deleteNote} onOpenBeside={narrow ? undefined : openBeside}
     />
   );
@@ -764,10 +784,12 @@ function Workspace({ session, onLogout, live, demo }: {
     const n = notes.find((x) => x.title === START_TITLE);
     if (n) openKey(n.key);
   };
-  // Cụm nút hay dùng nằm cạnh ô "Địa chỉ" của cửa sổ (thay cho hàng nút đầu thanh bên trái).
+  // Thanh công cụ DUY NHẤT: cạnh ô "Địa chỉ" (máy tính) hoặc cuối thanh tab (điện thoại, không có ô Địa chỉ).
+  // Thanh bên trái chỉ còn danh mục ghi chú.
   const addressTools = (
     <>
       <button className="tool-btn" title="Ghi chú mới (Ctrl+N)" aria-label="Ghi chú mới" onClick={() => newNote()}><Icon name="new" /></button>
+      <button className="tool-btn" title="Thư mục mới" aria-label="Thư mục mới" onClick={() => void newFolder()}><Icon name="folderPlus" /></button>
       <button className="tool-btn" title="Mở nhanh (Ctrl+O)" aria-label="Mở nhanh" onClick={() => setDialog("switcher")}><Icon name="search" /></button>
       <button className={"tool-btn" + (active?.kind === "graph" ? " active" : "")} title="Graph view (Ctrl+G)" aria-label="Graph view" onClick={openGraph}><Icon name="graph" /></button>
       <button className="tool-btn" title="Tải lên file .md / .pdf" aria-label="Tải lên" onClick={() => requestUpload()}><Icon name="upload" /></button>
@@ -828,7 +850,7 @@ function Workspace({ session, onLogout, live, demo }: {
         )}
         <main className="main">
           <TabBar
-            tabs={tabViews} activeId={focusedId} onSelect={showTab} onClose={closeTab} onNew={() => newNote()}
+            tabs={tabViews} activeId={focusedId} onSelect={showTab} onClose={closeTab} tools={narrow ? addressTools : undefined}
             otherId={splitOn ? (focusPane === "right" ? activeId : rightId) : null}
             split={narrow ? undefined : { on: split, toggle: toggleSplit }}
             onToggleRight={() => setUi({ rightOpen: !ui.rightOpen })} rightOpen={ui.rightOpen}

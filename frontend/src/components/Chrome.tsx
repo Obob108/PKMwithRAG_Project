@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import { Icon } from "./Icons.tsx";
 import type { LiveState } from "../lib/live.ts";
 import type { LocalNote } from "../lib/types.ts";
@@ -37,14 +38,15 @@ interface TabBarProps {
   split?: { on: boolean; toggle: () => void };
   onSelect: (id: string) => void;
   onClose: (id: string) => void;
-  onNew: () => void;
+  /** Điện thoại (không có ô Địa chỉ): thanh công cụ nằm ở cuối thanh tab. */
+  tools?: ReactNode;
   onToggleRight: () => void;
   rightOpen: boolean;
   leftOpen: boolean;
   onToggleLeft: () => void;
 }
 
-export function TabBar({ tabs, activeId, otherId, split, onSelect, onClose, onNew, onToggleRight, rightOpen, leftOpen, onToggleLeft }: TabBarProps) {
+export function TabBar({ tabs, activeId, otherId, split, tools, onSelect, onClose, onToggleRight, rightOpen, leftOpen, onToggleLeft }: TabBarProps) {
   const icon = (k: TabView["kind"]) => <Icon name={k === "graph" ? "graph" : k === "pdf" ? "pdf" : "note"} size={15} />;
   // Chuyển tab (bấm, phím tắt) thì cuộn tab đó vào tầm nhìn khi thanh tab bị tràn.
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -69,8 +71,8 @@ export function TabBar({ tabs, activeId, otherId, split, onSelect, onClose, onNe
             <button className="tab-close" aria-label="Đóng tab" onClick={(e) => { e.stopPropagation(); onClose(t.id); }}>×</button>
           </div>
         ))}
-        <button className="tab-new" title="Ghi chú mới" aria-label="Ghi chú mới" onClick={onNew}><Icon name="plus" size={16} /></button>
       </div>
+      {tools && <div className="tab-tools" role="toolbar" aria-label="Công cụ">{tools}</div>}
       {split && (
         <button className={"tool-btn" + (split.on ? " active" : "")} aria-pressed={split.on}
                 title={split.on ? "Tắt chia đôi màn hình (Ctrl+\\)" : "Chia đôi màn hình: mở 2 ghi chú cạnh nhau (Ctrl+\\)"}
