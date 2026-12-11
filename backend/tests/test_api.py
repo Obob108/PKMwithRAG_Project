@@ -527,3 +527,16 @@ def test_resume_unfinished_reindexes_stuck_notes(client):
     assert resume_unfinished(app) == 2  # test khong co hang doi: chay ngay
     st = {n["title"]: n["status"] for n in client.get("/api/notes", headers=h).json()}
     assert st == {"Ket pending": "ready", "Ket indexing": "ready", "Loi that": "failed"}
+
+
+def test_upload_longer_than_edit_limit_is_rejected(client):
+    # Ghi chu dai hon gioi han cua lan SUA se khong bao gio dong bo duoc ban sua -> tu choi ngay luc tai len.
+    from app.api.routes import MAX_NOTE_CHARS
+
+    h = login(client)
+    big = ("a" * 99 + "\n") * (MAX_NOTE_CHARS // 100 + 1)
+    r = client.post("/api/notes/upload", headers=h, files={"file": ("Dai.md", big.encode(), "text/markdown")})
+    assert r.status_code == 413 and "500.000" in r.json()["detail"]
+    ok = ("a" * 99 + "\n") * (MAX_NOTE_CHARS // 100)
+    r = client.post("/api/notes/upload", headers=h, files={"file": ("Vua.md", ok.encode(), "text/markdown")})
+    assert r.status_code == 201

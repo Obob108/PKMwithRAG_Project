@@ -162,3 +162,15 @@ def test_rejected_semantic_edges_are_not_expanded():
     notes.set_link_status(conn, 1, ids["A"], ids["B"], "rejected")
     hits = retrieve(conn, stores.get(1), emb, 1, QUESTION, top_k=1, context_k=5)
     assert [h.title for h in hits] == ["A"]
+
+
+def test_chunk_vanishing_mid_query_is_skipped_not_an_error():
+    # Ghi chu B dang duoc lap chi muc lai dung luc hoi: vector chunk cua B khong con -> bo qua B, van tra loi tu A.
+    conn, stores, emb, ids = _setup([(1, "A", A), (1, "B", B), (1, "C", C)])
+    store = stores.get(1)
+    b_chunks = [r[0] for r in conn.execute("SELECT id FROM chunks WHERE note_id = ?", (ids["B"],))]
+    for cid in b_chunks:
+        store.vectors.pop(cid)
+    for mode in ("rrf", "supplement"):
+        hits = retrieve(conn, store, emb, 1, QUESTION, top_k=1, context_k=5, graph_mode=mode)
+        assert [h.title for h in hits] == ["A"]

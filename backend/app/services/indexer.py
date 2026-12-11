@@ -12,6 +12,7 @@ canh hai chieu bang src OR dst. Chua tinh lai canh cua ghi chu cu khi ghi chu mo
 """
 import hashlib
 import logging
+import unicodedata
 
 import numpy as np
 
@@ -19,6 +20,12 @@ from . import notes as notes_svc
 from .chunking import chunk_markdown, extract_wikilinks, is_reference_chunk
 
 log = logging.getLogger(__name__)
+
+
+def fold_title(s: str) -> str:
+    """So khop tieu de [[lien ket]] nhu giao dien (frontend/src/lib/text.ts fold): khong phan biet hoa thuong, dau."""
+    s = unicodedata.normalize("NFD", (s or "").strip().lower())
+    return "".join(c for c in s if not "\u0300" <= c <= "\u036f").replace("đ", "d")
 
 
 def _hash(content: str) -> str:
@@ -201,24 +208,36 @@ def _replace_index(conn, store, note, chunks, vectors, link_top_k, link_threshol
                  decided.get(r["src_note"], "suggested")),
             )
 
-    # 5) Canh wiki [[tieu de]] (dst_note NULL neu chua co ghi chu).
-    for title in extract_wikilinks(note["content"]):
-        target = conn.execute(
-            "SELECT id FROM notes WHERE user_id = ? AND title = ? AND id != ?",
-            (user_id, title, note_id),
-        ).fetchone()
-        conn.execute(
-            "INSERT INTO links(user_id, src_note, dst_note, dst_title, type, score, status) "
-            "VALUES (?, ?, ?, ?, 'wiki', 1.0, 'accepted')",
-            (user_id, note_id, target["id"] if target else None, title),
-        )
+    # 5) Canh wiki [[tieu de]] (dst_note NULL neu chua co ghi chu). Khop nhu giao dien: dung y het tieu de truoc,
+    #    khong thi khong phan biet hoa thuong / dau ([[ghi chu]] -> "Ghi chú"), nhu vay do thi khop voi khung Lien ket.
+    wiki_titles = extract_wikilinks(note["content"])
+    if wiki_titles:
+        exact: dict[str, int] = {}
+        folded: dict[str, int] = {}
+        for r in conn.execute("SELECT id, title FROM notes WHERE user_id = ? AND id != ? ORDER BY id",
+                              (user_id, note_id)):
+            exact.setdefault(r["title"], r["id"])
+            folded.setdefault(fold_title(r["title"]), r["id"])
+        for title in wiki_titles:
+            target = exact.get(title) or folded.get(fold_title(title))
+            conn.execute(
+                "INSERT INTO links(user_id, src_note, dst_note, dst_title, type, score, status) "
+                "VALUES (?, ?, ?, ?, 'wiki', 1.0, 'accepted')",
+                (user_id, note_id, target, title),
+            )
 
-    # 6) Cac wiki-link tu ghi chu khac dang cho tieu de nay.
-    conn.execute(
-        "UPDATE links SET dst_note = ? WHERE user_id = ? AND type = 'wiki' "
-        "AND dst_note IS NULL AND dst_title = ?",
-        (note_id, user_id, note["title"]),
-    )
+    # 6) Wiki-link tu ghi chu khac: dang cho tieu de nay (chua co dich) thi noi vao; dang tro vao ghi chu nay ma tieu de
+    #    khong con khop (ghi chu vua doi ten) thi thao ra, de khong con canh toi ghi chu khong con ten do.
+    mine = fold_title(note["title"])
+    for r in conn.execute(
+        "SELECT id, dst_note, dst_title FROM links WHERE user_id = ? AND type = 'wiki' AND src_note != ? "
+        "AND (dst_note IS NULL OR dst_note = ?)", (user_id, note_id, note_id)
+    ).fetchall():
+        match = fold_title(r["dst_title"] or "") == mine
+        if r["dst_note"] is None and match:
+            conn.execute("UPDATE links SET dst_note = ? WHERE id = ?", (note_id, r["id"]))
+        elif r["dst_note"] == note_id and not match:
+            conn.execute("UPDATE links SET dst_note = NULL WHERE id = ?", (r["id"],))
 
     # 7) Cap nhat FAISS roi luu, sau do caller commit.
     # conn: kho vector nam trong CSDL (pgvector) ghi trong CUNG transaction voi chunk; FAISS bo qua tham so nay.
@@ -233,6 +252,10 @@ def delete_note(conn, stores, note_id: int, *, device_id: str | None = None, upl
     if note is None:
         return
     ids = [r[0] for r in conn.execute("SELECT id FROM chunks WHERE note_id = ?", (note_id,))]
+    # [[lien ket]] tu ghi chu khac toi ghi chu nay: giu canh, chi bo dich (NULL) thay vi de khoa ngoai xoa luon.
+    # Neu sau nay tao lai ghi chu cung ten, buoc 6 cua _replace_index noi lai ngay ma khong can sua ghi chu nguon.
+    conn.execute("UPDATE links SET dst_note = NULL WHERE type = 'wiki' AND dst_note = ? AND src_note != ?",
+                 (note_id, note_id))
     store = stores.get(note["user_id"], conn=conn)
     store.remove(ids, conn=conn)
     store.save()

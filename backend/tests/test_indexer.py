@@ -191,3 +191,46 @@ def test_skip_references_keeps_real_content_links():
         index_note(conn, stores, emb, nid, link_threshold=0.5, skip_references=True)
     links = conn.execute("SELECT src_note, dst_note FROM links WHERE type = 'semantic'").fetchall()
     assert [(r["src_note"], r["dst_note"]) for r in links] == [(b, a)]
+
+
+def _wiki(conn, src):
+    return [(r["dst_title"], r["dst_note"]) for r in conn.execute(
+        "SELECT dst_title, dst_note FROM links WHERE type='wiki' AND src_note = ? ORDER BY id", (src,))]
+
+
+def test_wikilink_matches_title_ignoring_case_and_accents_like_the_ui():
+    conn, stores, emb = _setup()
+    b = upsert_note(conn, 1, "Ghi chú Đầu", "Noi dung B")
+    index_note(conn, stores, emb, b)
+    a = upsert_note(conn, 1, "A", "Xem [[ghi chu dau]] va [[Khong co]]")
+    index_note(conn, stores, emb, a)
+    assert _wiki(conn, a) == [("ghi chu dau", b), ("Khong co", None)]
+    c = upsert_note(conn, 1, "KHÔNG CÓ", "x")  # tao sau: canh dang cho cung duoc noi
+    index_note(conn, stores, emb, c)
+    assert _wiki(conn, a) == [("ghi chu dau", b), ("Khong co", c)]
+
+
+def test_deleting_target_keeps_wiki_edge_and_recreating_relinks_it():
+    conn, stores, emb = _setup()
+    a = upsert_note(conn, 1, "A", "Xem [[B]]")
+    index_note(conn, stores, emb, a)
+    b = upsert_note(conn, 1, "B", "Noi dung B")
+    index_note(conn, stores, emb, b)
+    delete_note(conn, stores, b)
+    assert _wiki(conn, a) == [("B", None)]
+    b2 = upsert_note(conn, 1, "B", "B moi")
+    index_note(conn, stores, emb, b2)
+    assert _wiki(conn, a) == [("B", b2)]  # khong can sua A
+
+
+def test_renamed_target_no_longer_receives_old_title_edges():
+    conn, stores, emb = _setup()
+    b = upsert_note(conn, 1, "B", "Noi dung B")
+    index_note(conn, stores, emb, b)
+    a = upsert_note(conn, 1, "A", "Xem [[B]]")
+    index_note(conn, stores, emb, a)
+    assert _wiki(conn, a) == [("B", b)]
+    conn.execute("UPDATE notes SET title = 'B2' WHERE id = ?", (b,))
+    conn.commit()
+    index_note(conn, stores, emb, b, force=True)
+    assert _wiki(conn, a) == [("B", None)]

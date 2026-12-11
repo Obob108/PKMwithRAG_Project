@@ -38,15 +38,18 @@ router = APIRouter(prefix="/api")
 
 
 # ------------------------------------------------------------------ schemas
+MAX_NOTE_CHARS = 500_000  # gioi han noi dung mot ghi chu (tao, sua, tai len deu dung chung)
+
+
 class NoteCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
-    content: str = Field(default="", max_length=500_000)
+    content: str = Field(default="", max_length=MAX_NOTE_CHARS)
     client_id: str | None = Field(default=None, max_length=64)
     folder_id: int | None = None
 
 
 class NoteUpdate(BaseModel):
-    content: str = Field(max_length=500_000)
+    content: str = Field(max_length=MAX_NOTE_CHARS)
     base_version: int = Field(ge=1)
     title: str | None = Field(default=None, max_length=200)
     # Chi gui khi doi thu muc; gui null = dua ghi chu ra ngoai. Khong gui = giu nguyen.
@@ -327,6 +330,13 @@ def upload_note(request: Request, background: BackgroundTasks, file: UploadFile 
         source, file_path, file_name = "pdf", f"{user['id']}/{stored}", Path(name).name[:200]
     else:
         content, source = data.decode("utf-8", errors="replace"), "md"
+    # Dai hon gioi han cua lan SUA thi moi lan sua sau nay deu bi tu choi (422) -> ghi chu khong bao gio dong bo duoc.
+    if len(content) > MAX_NOTE_CHARS:
+        if file_path:
+            (s.upload_dir / file_path).unlink(missing_ok=True)
+        n_chars, limit_chars = f"{len(content):,}".replace(",", "."), f"{MAX_NOTE_CHARS:,}".replace(",", ".")
+        raise HTTPException(status_code=413, detail=f"Nội dung dài {n_chars} ký tự, vượt giới hạn {limit_chars} "
+                                                    "ký tự của một ghi chú. Hãy chia file nhỏ hơn.")
     try:
         note = notes_svc.create_note(conn, user["id"], title, content, source=source, device_id=x_device_id,
                                      file_path=file_path, file_name=file_name, folder_id=folder_id)

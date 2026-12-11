@@ -36,6 +36,15 @@ def _marks(n: int) -> str:
     return ",".join("?" * n)
 
 
+def _vec_score(store, q, chunk_id: int) -> float | None:
+    """Cosine voi cau hoi; None neu chunk vua bi xoa / chua co vector (ghi chu dang duoc lap chi muc lai cung luc)."""
+    try:
+        v = store.get_vector(chunk_id)
+    except (KeyError, RuntimeError):
+        return None
+    return None if v is None else float(np.dot(q, v))
+
+
 def _expand_graph(conn, store, user_id: int, q, seeds: dict[int, float], wiki_per_note: int,
                   min_edge_score: float = 0.0) -> dict[int, float]:
     cands: dict[int, float] = {}
@@ -85,8 +94,8 @@ def _expand_graph(conn, store, user_id: int, q, seeds: dict[int, float], wiki_pe
                 r[0] for r in conn.execute(
                     "SELECT id FROM chunks WHERE note_id = ? AND user_id = ?", (other, user_id))
             ]
-            ranked = sorted(chunk_ids, key=lambda c: -float(np.dot(q, store.get_vector(c))))
-            for cid in ranked[:wiki_per_note]:
+            scored = [(c, s) for c in chunk_ids if (s := _vec_score(store, q, c)) is not None]
+            for cid, _ in sorted(scored, key=lambda x: -x[1])[:wiki_per_note]:
                 bump(cid, score)
     return cands
 
@@ -145,10 +154,15 @@ def retrieve(
     else:
         raise ValueError(f"graph_mode khong hop le: {graph_mode!r}")
 
-    vec_score = {
-        cid: a_scores[cid] if cid in a_scores else float(np.dot(q, store.get_vector(cid)))
-        for cid in fused
-    }
+    vec_score: dict[int, float] = {}
+    for cid in list(fused):
+        s = a_scores[cid] if cid in a_scores else _vec_score(store, q, cid)
+        if s is None:  # chunk vua bien mat giua chung: bo qua thay vi lam hong ca cau hoi (500)
+            fused.pop(cid)
+            continue
+        vec_score[cid] = s
+    if ordered is not None:
+        ordered = [c for c in ordered if c in fused]
     if ordered is None:
         ordered = sorted(fused, key=lambda c: (-fused[c], -vec_score[c]))[:context_k]
 
