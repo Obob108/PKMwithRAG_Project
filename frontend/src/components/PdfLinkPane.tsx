@@ -37,7 +37,9 @@ export function viewerSrc(url: string, viewer: Viewer): string {
 
 function defaultViewer(url: string, hasServer: boolean): Viewer {
   const drive = /^https:\/\/drive\.google\.com\//.test(url);
-  if (isMobile()) return drive ? "direct" : "google"; // trang /preview của Drive chạy được trên điện thoại
+  // Drive: trang /preview nhúng được ở mọi thiết bị, nhanh (không phải tải cả file qua máy chủ) và chép chữ được
+  if (drive) return "direct";
+  if (isMobile()) return "google";
   return hasServer ? "server" : "direct";
 }
 
@@ -68,8 +70,9 @@ export default function PdfLinkPane({ url, loadViaServer, onChangeLink, onRemove
       .catch((e: unknown) => {
         if (cancelled) return;
         if (e instanceof ApiError) setError(e.detail);
-        else if (e instanceof NetworkError) setError("Đang ngoại tuyến hoặc không kết nối được máy chủ.");
-        else setError("Không tải được PDF qua máy chủ.");
+        else if (e instanceof NetworkError) {
+          setError(e.message.startsWith("Kết nối bị ngắt") ? e.message + "." : "Đang ngoại tuyến hoặc không kết nối được máy chủ.");
+        } else setError("Không tải được PDF qua máy chủ" + (e instanceof Error ? ` (${e.name}: ${e.message})` : "") + ".");
         if (isDrive && e instanceof ApiError && e.status === 415) {
           setError("Google Drive không trả file PDF: file chưa chia sẻ “Bất kỳ ai có đường liên kết”, hoặc file quá lớn. "
             + "Kiểm tra quyền chia sẻ, hoặc chọn “Trực tiếp”.");
@@ -121,11 +124,16 @@ export default function PdfLinkPane({ url, loadViaServer, onChangeLink, onRemove
       {!error && !frameSrc && <div className="empty-state">Đang tải PDF…</div>}
       {!error && frameSrc && (
         <iframe key={`${viewer}:${nonce}:${frameSrc}`} className="pdf-frame" src={frameSrc} title="PDF từ link"
-                referrerPolicy={isDrive ? undefined : "no-referrer"} />
+                referrerPolicy={isDrive ? undefined : "no-referrer"}
+                // Cho trang PDF (vd trình xem của Drive) ghi clipboard: thiếu quyền này, mục "Sao chép" khi chuột phải
+                // trong Drive KHÔNG chép gì, dán vào ghi chú lại ra thứ cũ trong clipboard (thường là ảnh chụp màn hình).
+                allow="clipboard-write" />
       )}
       <p className="hint">
         PDF đọc từ link, <b>không lưu</b> trên máy chủ.{" "}
-        {viewer === "direct"
+        {viewer === "direct" && isDrive
+          ? "Chép chữ: bôi đen rồi Ctrl+C (hoặc chuột phải → Sao chép), dán vào ghi chú."
+          : viewer === "direct"
           ? "Thấy 🚫 hoặc khung trắng: trang gốc chặn nhúng, chọn “Qua máy chủ” hoặc “Google Viewer”."
           : viewer === "google"
             ? "Google Viewer thỉnh thoảng trả trang trắng: bấm ⟳."

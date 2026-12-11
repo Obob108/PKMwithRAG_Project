@@ -365,7 +365,13 @@ export class HttpApi implements Api {
   async fetchPdfLink(url: string): Promise<Blob> {
     const res = await this.request("GET", `/api/pdf-proxy?url=${encodeURIComponent(url)}`);
     if (!res.ok) throw await readError(res);
-    return await res.blob();
+    try {
+      return await res.blob();
+    } catch (e) {
+      if (isAbort(e)) throw e;
+      // Đã có phản hồi nhưng luồng bị cắt giữa chừng (mạng chập chờn, proxy/VPN, phần mềm bắt tải file như IDM…)
+      throw new NetworkError("Kết nối bị ngắt khi đang nhận file PDF" + (e instanceof Error && e.message ? ` (${e.message})` : ""));
+    }
   }
 
   async fetchFile(id: number): Promise<Blob> {
