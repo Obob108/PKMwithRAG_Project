@@ -279,7 +279,7 @@ export default function EditorPane(p: Props) {
     if (p.pdfCmd.n === seenCmd.current) return;
     seenCmd.current = p.pdfCmd.n;
     if (p.pdfCmd.key !== note.key) return;
-    if (pdfUrl) setShowPdf(!showPdf);
+    if (pdfUrl) { setShowPdf(!showPdf); setLinkDraft(null); }
     else if (linkDraft !== null) setLinkDraft(null);
     else { setLinkDraft(rawPdf ?? ""); setLinkError(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -295,6 +295,24 @@ export default function EditorPane(p: Props) {
     if (!confirm("Gỡ link PDF khỏi ghi chú này? Nội dung ghi chú vẫn giữ nguyên.")) return;
     commit(setPdfLink(lastLocal.current, null));
   };
+
+  // Ô nhập link: nằm trong khung PDF, ngay dưới thanh công cụ của khung (chưa có link thì khung chỉ có ô này)
+  const linkForm = linkDraft !== null && (
+    <div className="pdf-link-form">
+      <label className="pdf-link-label" htmlFor={`pdf-link-${note.key}`}>{pdfUrl ? "Đổi link PDF" : "Link PDF"}</label>
+      <input id={`pdf-link-${note.key}`} className="pdf-link-input" autoFocus type="url" inputMode="url" value={linkDraft}
+             placeholder="Dán link PDF, arXiv hoặc Google Drive…"
+             onChange={(e) => { setLinkDraft(e.target.value); setLinkError(null); }}
+             onKeyDown={(e) => { if (e.key === "Enter") saveLink(); if (e.key === "Escape") setLinkDraft(null); }} />
+      <div className={"pdf-link-note" + (linkError ? " error" : "")}>
+        {linkError ?? "Chỉ link được lưu trong ghi chú (dòng pdf: ở đầu). File PDF không tải về máy chủ. Muốn lưu file thì dùng “Tải lên”."}
+      </div>
+      <div className="banner-actions">
+        <button className="primary" onClick={saveLink}>{pdfUrl ? "Lưu link" : "Mở bên cạnh"}</button>
+        <button onClick={() => setLinkDraft(null)}>Hủy</button>
+      </div>
+    </div>
+  );
 
   const showEdit = p.mode !== "read";
   const showRead = p.mode !== "edit";
@@ -326,22 +344,6 @@ export default function EditorPane(p: Props) {
         <button onClick={download} title="Tải về .md">⬇</button>
         <button className="danger" title="Xóa ghi chú" onClick={() => { if (confirm(`Xóa ghi chú “${note.title}”?`)) p.onDelete(note.key); }}>🗑</button>
       </div>
-
-      {linkDraft !== null && (
-        <div className="banner pdf-link-form">
-          <input className="pdf-link-input" autoFocus type="url" inputMode="url" value={linkDraft}
-                 placeholder="Dán link PDF: https://…/tai-lieu.pdf, arxiv.org/abs/…, link chia sẻ Google Drive…"
-                 onChange={(e) => { setLinkDraft(e.target.value); setLinkError(null); }}
-                 onKeyDown={(e) => { if (e.key === "Enter") saveLink(); if (e.key === "Escape") setLinkDraft(null); }} />
-          <div className="banner-actions">
-            <button className="primary" onClick={saveLink}>Mở bên cạnh</button>
-            <button onClick={() => setLinkDraft(null)}>Hủy</button>
-          </div>
-          <div className="muted small" style={{ flexBasis: "100%" }}>
-            {linkError ?? "Chỉ link được lưu trong ghi chú (dòng pdf: ở đầu). File PDF không tải về máy chủ. Muốn lưu file thì dùng “Tải lên”."}
-          </div>
-        </div>
-      )}
 
       {rawPdf && linkDraft === null && (
         <div className="banner warn">
@@ -382,7 +384,7 @@ export default function EditorPane(p: Props) {
         </div>
       )}
 
-      <div className={"note-work" + (pdfUrl && showPdf ? " with-pdf" : "")}>
+      <div className={"note-work" + ((pdfUrl && showPdf) || linkDraft !== null ? " with-pdf" : "")}>
         <div className={"editor-body " + p.mode}>
           {showEdit && (
             <div className="edit-wrap">
@@ -411,9 +413,21 @@ export default function EditorPane(p: Props) {
             </div>
           )}
         </div>
-        {pdfUrl && showPdf && (
-          <PdfLinkPane url={pdfUrl} loadViaServer={p.loadPdfLink} onHide={() => setShowPdf(false)} onRemoveLink={removeLink}
-                       onChangeLink={() => { setLinkDraft(pdfUrl); setLinkError(null); }} />
+        {pdfUrl && showPdf ? (
+          <PdfLinkPane url={pdfUrl} loadViaServer={p.loadPdfLink} onHide={() => { setShowPdf(false); setLinkDraft(null); }} onRemoveLink={removeLink}
+                       onChangeLink={() => { setLinkDraft(linkDraft === null ? pdfUrl : null); setLinkError(null); }}>
+            {linkForm}
+          </PdfLinkPane>
+        ) : linkDraft !== null && (
+          <div className="pdf-link-pane">
+            <div className="pane-toolbar">
+              <span className="pane-title">🔗 PDF từ link</span>
+              <span className="spacer" />
+              <button title="Đóng (Esc)" onClick={() => setLinkDraft(null)}>✕</button>
+            </div>
+            {linkForm}
+            <div className="empty-state pdf-link-empty">PDF sẽ hiện ở đây, cạnh ghi chú, để vừa đọc vừa ghi.</div>
+          </div>
         )}
       </div>
     </div>

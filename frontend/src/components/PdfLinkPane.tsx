@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { ApiError, NetworkError } from "../lib/types.ts";
 import { driveDownloadUrl } from "../lib/text.ts";
 
@@ -22,6 +23,8 @@ interface Props {
   onChangeLink: () => void;
   onRemoveLink: () => void;
   onHide: () => void;
+  /** Hiện ngay dưới thanh công cụ của khung (ô đổi link). */
+  children?: ReactNode;
 }
 
 const isMobile = () =>
@@ -43,7 +46,7 @@ function defaultViewer(url: string, hasServer: boolean): Viewer {
   return hasServer ? "server" : "direct";
 }
 
-export default function PdfLinkPane({ url, loadViaServer, onChangeLink, onRemoveLink, onHide }: Props) {
+export default function PdfLinkPane({ url, loadViaServer, onChangeLink, onRemoveLink, onHide, children }: Props) {
   const isDrive = /^https:\/\/drive\.google\.com\//.test(url);
   const [viewer, setViewer] = useState<Viewer>(() => defaultViewer(url, !!loadViaServer));
   const [nonce, setNonce] = useState(0); // "Tải lại"
@@ -112,6 +115,7 @@ export default function PdfLinkPane({ url, loadViaServer, onChangeLink, onRemove
         <button title="Gỡ link PDF khỏi ghi chú" onClick={onRemoveLink}>✕ Gỡ</button>
         <button title="Ẩn khung PDF (link vẫn giữ trong ghi chú)" onClick={onHide}>⇥</button>
       </div>
+      {children}
       {error && (
         <div className="empty-state">
           <p>{error}</p>

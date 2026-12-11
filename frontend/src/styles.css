@@ -329,8 +329,13 @@ code { font-family: var(--mono); background: var(--code-bg); padding: 1px 4px; b
 .pdf-link-pane { flex: 1 1 50%; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); }
 .pdf-link-pane .pane-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
 .pdf-link-pane .select { width: auto; padding: 2px 6px; }
-.pdf-link-form { gap: 8px; }
-.pdf-link-input { flex: 1; min-width: 200px; }
+.pdf-link-form { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; background: var(--bg2); border-bottom: 1px solid var(--border); font-size: calc(15px * var(--ui-scale)); }
+.pdf-link-label { font-weight: 600; }
+.pdf-link-input { width: 100%; min-width: 0; font-size: calc(15px * var(--ui-scale)); padding: 9px 11px; }
+.pdf-link-note { color: var(--muted); font-size: calc(13.5px * var(--ui-scale)); line-height: 1.45; }
+.pdf-link-note.error { color: var(--danger); }
+.pdf-link-form .banner-actions button { font-size: calc(14.5px * var(--ui-scale)); padding: 6px 16px; }
+.pdf-link-empty { flex: 1; }
 .empty-state { margin: auto; text-align: center; padding: 24px; color: var(--muted); }
 
 /* ---------------------------------------------------------------- trạng thái, hộp thoại, toast */
