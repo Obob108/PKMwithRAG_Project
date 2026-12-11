@@ -33,6 +33,25 @@ def test_serves_index_files_and_spa_fallback(tmp_path):
         assert r.headers["content-type"].startswith("text/javascript")  # Windows: registry hay khai text/plain
 
 
+def test_pwa_icons_and_manifest_have_right_type_and_missing_assets_are_404(tmp_path):
+    dist = _make_dist(tmp_path)
+    (dist / "icons").mkdir()
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+    (dist / "icons" / "icon-192.png").write_bytes(png)
+    (dist / "manifest.webmanifest").write_text('{"name": "RFW"}', encoding="utf-8")
+    with _client(tmp_path, dist) as c:
+        r = c.get("/icons/icon-192.png")
+        assert r.status_code == 200 and r.content == png
+        assert r.headers["content-type"] == "image/png"  # khong bi fallback ve index.html
+        m = c.get("/manifest.webmanifest")
+        assert m.headers["content-type"].startswith("application/manifest+json")
+        assert m.headers["cache-control"] == "no-cache"
+        # icon / asset khong ton tai: 404 that, khong tra trang HTML
+        assert c.get("/icons/khong-co.png").status_code == 404
+        assert c.get("/assets/cu-da-xoa-123.js").status_code == 404
+        assert c.get("/ghi-chu/abc").text == "<html>RFW</html>"  # duong dan SPA van ve index.html
+
+
 def test_api_still_works_and_unknown_api_is_404_json(tmp_path):
     with _client(tmp_path, _make_dist(tmp_path)) as c:
         assert c.get("/health").json() == {"status": "ok"}

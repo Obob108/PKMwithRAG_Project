@@ -119,6 +119,11 @@ def create_app(settings: Settings | None = None, *, embedder=None, llm=None, sto
     return app
 
 
+# Duoi file tinh cua ban build: thieu thi 404 (khong fallback ve index.html nhu duong dan cua SPA).
+_STATIC_EXTS = {".js", ".mjs", ".css", ".map", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico",
+                ".webmanifest", ".json", ".woff", ".woff2", ".ttf", ".wasm", ".txt"}
+
+
 def _mount_frontend(app: FastAPI, dist: Path) -> None:
     """Phuc vu ban build React (SPA) cung origin voi API: file co that -> tra file; con lai -> index.html."""
     dist = dist.resolve()
@@ -132,6 +137,7 @@ def _mount_frontend(app: FastAPI, dist: Path) -> None:
     # (trang trang/den, khong loi). Ghi de bang kieu chuan truoc khi FileResponse doan kieu.
     for mime, ext in (("text/javascript", ".js"), ("text/javascript", ".mjs"), ("text/css", ".css"),
                       ("application/manifest+json", ".webmanifest"), ("image/svg+xml", ".svg"),
+                      ("image/png", ".png"), ("image/x-icon", ".ico"), ("application/json", ".json"),
                       ("application/wasm", ".wasm")):
         mimetypes.add_type(mime, ext)
 
@@ -149,6 +155,10 @@ def _mount_frontend(app: FastAPI, dist: Path) -> None:
                 else:
                     cache = "public, max-age=3600"
                 return FileResponse(target, headers={"Cache-Control": cache})
+            # File tinh (icon PWA, JS, CSS...) khong co: tra 404 that thay vi index.html. Neu tra HTML voi kieu text/html,
+            # trinh duyet bao "icon khong hop le" / manifest loi ma khong ro vi sao, va service worker con luu nham.
+            if Path(path).suffix.lower() in _STATIC_EXTS:
+                raise HTTPException(status_code=404, detail="Not Found")
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 

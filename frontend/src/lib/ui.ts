@@ -63,4 +63,6 @@ export function saveUi(ui: UiState): void {
 
 export function applyTheme(theme: "dark" | "light"): void {
   document.documentElement.dataset.theme = theme;
+  // màu thanh trạng thái điện thoại / thanh tiêu đề PWA theo đúng màu thanh tiêu đề cửa sổ (--os-title1)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#5aa9a1" : "#8fd4cb");
 }

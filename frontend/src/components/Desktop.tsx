@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Mascot, PixelIcon } from "./PixelArt.tsx";
 import type { PixelName } from "./PixelArt.tsx";
 import { avatarColor, initialOf } from "./Chrome.tsx";
+import { InstallButton } from "./InstallApp.tsx";
 import type { LiveState } from "../lib/live.ts";
 
 // ------------------------------------------------------------------ hình nền đại dương
@@ -168,6 +169,7 @@ export function Taskbar({ username, live, pending, windowTitle, windowOpen, onWi
         <span className="task-window-title">{windowTitle}</span>
       </button>
       <span className="task-spacer" />
+      <InstallButton variant="taskbar" compact={compact} />
       <button className={"tray sync " + live} onClick={onSync} title={`${status} · bấm để đồng bộ ngay`}>
         <span className="tray-dot" />{!compact && pending > 0 && <span className="tray-count">{pending}</span>}
         <span className="tray-clock">{clock}</span>

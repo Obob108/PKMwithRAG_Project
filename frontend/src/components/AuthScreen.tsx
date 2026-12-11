@@ -6,6 +6,7 @@ import { forgotPassword, getConfig, isGmail, login, register, resetPassword } fr
 import type { PublicConfig, Session } from "../lib/api.ts";
 import { ApiError, NetworkError } from "../lib/types.ts";
 import FishBackground from "./FishBackground.tsx";
+import { InstallButton } from "./InstallApp.tsx";
 function EyeIcon({ off }: { off: boolean }) {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -199,6 +200,7 @@ export default function AuthScreen({ onLogin, onDemo, initialMode = "login" }: {
         {onDemo && mode !== "forgot" && (
           <button type="button" className="auth-link" onClick={onDemo}>← Xem bản demo, không cần tài khoản</button>
         )}
+        <InstallButton variant="auth" />
         {!cfg.allow_registration && mode !== "forgot" && <p className="muted small">Máy chủ đang tắt đăng ký. Hãy nhờ quản trị viên tạo tài khoản.</p>}
       </form>
     </div>

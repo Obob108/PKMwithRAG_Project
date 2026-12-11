@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "./lib/install.ts"; // bắt sự kiện cài app (beforeinstallprompt) sớm nhất có thể
 import App from "./App.tsx";
 import "katex/dist/katex.min.css";
 import "@fontsource/vt323";
