@@ -61,25 +61,57 @@ def cmd_run(args) -> None:
     store = make_vector_stores(s, Database(s.database)).get(uid, conn=conn)
     embedder = Embedder(s.embedding_model)
     llm = GeminiClient(s.gemini_api_key, s.gemini_model, fallbacks=s.gemini_fallbacks)
+    if args.timeout > 0:  # khong co timeout thi mot lan goi Gemini bi treo se lam ca script dung mai
+        from google import genai
+        from google.genai import types
+        llm._client = genai.Client(api_key=s.gemini_api_key,
+                                   http_options=types.HttpOptions(timeout=int(args.timeout * 1000)))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
+    done: dict[str, list[str]] = {}
+    if args.resume and out.exists():  # giu cac cau da co cau tra loi (khong loi), chi chay lai phan con lai
+        with out.open(encoding="utf-8-sig", newline="") as f:
+            for row in csv.reader(f):
+                if row and row[0] != "id" and len(row) >= 5 and row[4] and not row[4].startswith("(LOI"):
+                    done[row[0]] = row
+        print(f"--resume: giu {len(done)} cau da co, chay lai {sum(1 for it in items if it[0] not in done)} cau")
     print(f"{len(items)} cau ({'truy hoi lai' if args.use_graph else 'vector thuan'}), nghi {args.sleep}s giua cac cau")
     with out.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(COLUMNS)
+        quota_hit = False
         for i, (qid, qtype, question, gold) in enumerate(items, 1):
+            if qid in done:
+                w.writerow(done[qid])
+                f.flush()
+                print(f"[{i}/{len(items)}] {qid} (giu ban cu)")
+                continue
+            if quota_hit:  # da het luot trong ngay: ghi dong loi de lan --resume sau chay lai, khong goi Gemini nua
+                w.writerow([qid, qtype, question, " + ".join("/".join(g) for g in gold), "(LOI: het han muc Gemini)",
+                            "", "", "", "", "", "", "", ""])
+                f.flush()
+                print(f"[{i}/{len(items)}] {qid} bo qua (het han muc)")
+                continue
             t0 = time.monotonic()
+            r = None
             for attempt in range(3):
                 try:
                     r = answer_question(conn, store, embedder, llm, uid, question, top_k=s.retrieve_top_k,
                                         context_k=s.context_top_k, rrf_k=s.rrf_k, use_graph=args.use_graph,
                                         graph_mode="supplement", graph_slots=s.chat_graph_slots)
                     break
-                except LLMBusy:
+                except LLMBusy as e:
+                    if args.stop_on_quota and getattr(e.__cause__, "code", None) == 429:
+                        print("  Gemini bao 429 (het luot goi trong ngay) -> dung goi Gemini, chay lai --resume vao ngay mai.")
+                        quota_hit = True
+                        break
                     print("  Gemini qua tai, doi 30s...")
                     time.sleep(30)
-            else:
-                r = {"answer": "(LOI: Gemini qua tai)", "sources": []}
+                except Exception as e:  # noqa: BLE001  het thoi gian cho / rot mang: thu lai, khong dung ca script
+                    print(f"  Loi goi Gemini ({type(e).__name__}), doi 30s roi thu lai...")
+                    time.sleep(30)
+            if r is None:
+                r = {"answer": "(LOI: het han muc Gemini)" if quota_hit else "(LOI: Gemini qua tai)", "sources": []}
             secs = time.monotonic() - t0
             titles = [x["title"] for x in r["sources"]]
             gold_hit = "" if not gold else str(int(all(any(g in titles for g in grp) for grp in gold)))
@@ -132,6 +164,10 @@ def main() -> None:
     a.add_argument("--use-graph", action="store_true")
     a.add_argument("--sleep", type=float, default=4.0, help="giay nghi giua cac cau (han muc Gemini)")
     a.add_argument("--out", default="../eval/answers.csv")
+    a.add_argument("--resume", action="store_true", help="giu cac cau da tra loi trong file --out, chi chay lai cau thieu/loi")
+    a.add_argument("--no-stop-on-quota", dest="stop_on_quota", action="store_false",
+                   help="mac dinh gap 429 thi dung goi Gemini; co co nay thi van thu lai nhu cu")
+    a.add_argument("--timeout", type=float, default=120, help="giay toi da cho moi lan goi Gemini (0 = khong gioi han)")
     b = sub.add_parser("score")
     b.add_argument("--file", default="../eval/answers.csv")
     args = p.parse_args()

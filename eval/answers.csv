@@ -1,45 +1,41 @@
 ﻿id,type,question,gold,answer,sources,gold_trong_nguon,giay,dung,du,bam_nguon,tu_choi,ghi_chu
-d04,direct,Giải đấu máy tính của Axelrod cho thấy chiến lược nào hiệu quả trong thế lưỡng nan lặp lại?,04-the-luong-nan-nguoi-tu,"Giải đấu máy tính của Axelrod cho thấy chiến lược hiệu quả nhất là **""Ăn miếng trả miếng"" (Tit-for-Tat)** do Anatol Rapoport gửi, đã giành chiến thắng trong cả hai vòng giải đấu [1]. 
+d04,direct,Giải đấu máy tính của Axelrod cho thấy chiến lược nào hiệu quả trong thế lưỡng nan lặp lại?,04-the-luong-nan-nguoi-tu,"Giải đấu máy tính của Axelrod cho thấy chiến lược hiệu quả nhất là **""Ăn miếng trả miếng"" (Tit-for-Tat)** do Anatol Rapoport đề xuất, chiến lược này đã giành chiến thắng ở cả hai vòng giải đấu [1].
 
-Chiến lược này rất đơn giản (chỉ gồm 4 dòng mã) với quy tắc:
-1. **Vòng đầu:** hợp tác [1].
-2. **Sau đó:** làm đúng theo những gì đối phương đã làm ở vòng trước [1].
+Quy tắc của Tit-for-Tat gồm hai bước rất đơn giản [1]:
+1. Vòng đầu tiên: Hợp tác [1].
+2. Các vòng tiếp theo: Làm đúng như những gì đối phương đã làm ở vòng ngay trước đó [1].
 
-Phân tích của Axelrod chỉ ra rằng các chiến lược thành công sở hữu **bốn phẩm chất**:
-1. **Tử tế (Nice):** Không phản bội trước [2].
-2. **Biết trả đũa (Retaliatory / Provocable):** Phản ứng ngay khi bị phản bội để không bị lợi dụng [2].
-3. **Biết tha thứ (Forgiving):** Quay lại hợp tác ngay khi đối phương hợp tác để tránh vòng xoáy trả thù [2].
-4. **Rõ ràng (Clear):** Dễ hiểu, giúp đối phương nhận ra hợp tác là lựa chọn tốt nhất [2].
-
-Dù Tit-for-Tat không bao giờ thắng trong từng cặp đấu cụ thể (chỉ hòa hoặc thua), nó đạt tổng điểm cao nhất nhờ tạo ra nhiều mối quan hệ hợp tác cùng có lợi [2].","[1] 04-the-luong-nan-nguoi-tu > Thế lưỡng nan người tù và sự tiến hóa của hợp tác > 7. Thế lưỡng nan lặp lại và giải đấu Axelrod > 7.2. Giải đấu máy tính (1980)
+Axelrod phân tích và chỉ ra rằng các chiến lược thành công trong thế lưỡng nan lặp lại thường sở hữu **4 phẩm chất** [2]:
+1. **Tử tế (Nice)**: Không bao giờ phản bội trước [2].
+2. **Biết trả đũa (Retaliatory / Provocable)**: Phản ứng ngay lập tức khi bị đối phương phản bội [2].
+3. **Biết tha thứ (Forgiving)**: Sẵn sàng quay lại hợp tác ngay khi đối phương hợp tác trở lại [2].
+4. **Rõ ràng (Clear)**: Dễ hiểu để đối phương nhận ra rằng hợp tác là lựa chọn tốt nhất [2].","[1] 04-the-luong-nan-nguoi-tu > Thế lưỡng nan người tù và sự tiến hóa của hợp tác > 7. Thế lưỡng nan lặp lại và giải đấu Axelrod > 7.2. Giải đấu máy tính (1980)
 [2] 04-the-luong-nan-nguoi-tu > Thế lưỡng nan người tù và sự tiến hóa của hợp tác > 7. Thế lưỡng nan lặp lại và giải đấu Axelrod > 7.3. Bốn phẩm chất của chiến lược thành công
 [3] 04-the-luong-nan-nguoi-tu > Thế lưỡng nan người tù và sự tiến hóa của hợp tác > 7. Thế lưỡng nan lặp lại và giải đấu Axelrod > 7.4. Hợp tác trong chiến hào
 [4] 04-the-luong-nan-nguoi-tu > Thế lưỡng nan người tù và sự tiến hóa của hợp tác > 7. Thế lưỡng nan lặp lại và giải đấu Axelrod > 7.1. Bóng của tương lai
-[5] 02-khe-uoc-xa-hoi > Thuyết khế ước xã hội – Hobbes, Locke, Rousseau và Rawls > 2. Thomas Hobbes: Leviathan (1651) > 2.4. Liên hệ với lý thuyết trò chơi",1,119.6,,,,,
-d08,direct,Nghịch lý Condorcet là gì?,03-dinh-ly-bat-kha-arrow,"**Nghịch lý Condorcet** (do nhà toán học và triết gia Pháp Hầu tước de Condorcet phát hiện năm 1785) là hiện tượng mà thứ tự ưu tiên tập thể (""ý chí của đa số"") tạo thành một vòng tròn và không có tính bắc cầu (intransitive), mặc dù thứ tự ưu tiên của mỗi cá nhân cử tri đều hoàn toàn hợp lý và có tính bắc cầu [2].
+[5] 02-khe-uoc-xa-hoi > Thuyết khế ước xã hội – Hobbes, Locke, Rousseau và Rawls > 2. Thomas Hobbes: Leviathan (1651) > 2.4. Liên hệ với lý thuyết trò chơi",1,39.0,2,1,1,,
+d08,direct,Nghịch lý Condorcet là gì?,03-dinh-ly-bat-kha-arrow,"Dựa trên các đoạn ghi chú, **nghịch lý Condorcet** là hiện tượng trong biểu quyết khi ""ý chí của đa số"" (thứ tự ưu tiên tập thể) tạo thành một **vòng tròn không bắc cầu (intransitive)** và không nhất quán, mặc dù mỗi cá nhân cử tri đều có thứ tự ưu tiên hợp lý và có tính bắc cầu [2].
 
 Cụ thể:
-- Khi so sánh từng cặp ứng viên theo đa số, kết quả có thể dẫn đến việc ứng viên A thắng B, B thắng C, nhưng C lại thắng A ($A \succ B$, $B \succ C$, nhưng $C \succ A$) [2].
-- Vì lý do này, một ""người thắng Condorcet"" (người đánh bại tất cả các ứng viên khác trong so sánh từng cặp) không phải lúc nào cũng tồn tại [1][2].
-- Hệ quả thực tế là người kiểm soát thứ tự biểu quyết (agenda) có thể thay đổi và quyết định kết quả cuối cùng [2].","[1] 03-dinh-ly-bat-kha-arrow > Định lý bất khả Arrow và nghịch lý bỏ phiếu > 2. Nghịch lý Condorcet (1785)
+- Khi so sánh từng cặp ứng viên theo đa số, kết quả có thể tạo ra vòng tròn như: $A$ thắng $B$, $B$ thắng $C$, nhưng $C$ lại thắng $A$ ($A \succ B \succ C \succ A$) [2].
+- Hiện tượng này khiến cho ""người thắng Condorcet"" (ứng viên thắng mọi ứng viên khác trong so sánh từng cặp) **không phải lúc nào cũng tồn tại** [1].
+- Hệ quả thực tế của nghịch lý này là người kiểm soát thứ tự biểu quyết (agenda) có thể thay đổi và quyết định kết quả cuối cùng [2].","[1] 03-dinh-ly-bat-kha-arrow > Định lý bất khả Arrow và nghịch lý bỏ phiếu > 2. Nghịch lý Condorcet (1785)
 [2] 03-dinh-ly-bat-kha-arrow > Định lý bất khả Arrow và nghịch lý bỏ phiếu > 2. Nghịch lý Condorcet (1785)
 [3] 03-dinh-ly-bat-kha-arrow > Định lý bất khả Arrow và nghịch lý bỏ phiếu > 5. Các định lý liên quan > 5.2. Định lý cử tri trung vị
 [4] 03-dinh-ly-bat-kha-arrow > Định lý bất khả Arrow và nghịch lý bỏ phiếu > 2. Nghịch lý Condorcet (1785) > Phương pháp Borda
-[5] 02-nhu-cau-cam-ung-giao-thong > Nhu cầu cảm ứng – vì sao mở rộng đường không hết tắc > 7. Kết luận",1,7.5,,,,,
-d10,direct,Con số Dunbar là bao nhiêu và dựa trên giả thuyết nào?,06-con-so-dunbar,"Dựa trên ghi chú, câu trả lời cụ thể như sau:
-
-* **Con số Dunbar** là **150** (tính toán ban đầu xấp xỉ 148, với khoảng tin cậy 95% nằm trong khoảng 100–230) [2].
-* Con số này dựa trên **giả thuyết não xã hội (social brain hypothesis)** [4]. Giả thuyết này cho rằng kích thước bộ nhóm/mạng lưới xã hội có liên quan trực tiếp đến tỷ lệ tân vỏ não (neocortex ratio) do sự phức tạp của đời sống xã hội đòi hỏi khả năng xử lý nhận thức [2][4].","[1] 06-con-so-dunbar
+[5] 02-nhu-cau-cam-ung-giao-thong > Nhu cầu cảm ứng – vì sao mở rộng đường không hết tắc > 7. Kết luận",1,53.3,1,2,1,,
+d10,direct,Con số Dunbar là bao nhiêu và dựa trên giả thuyết nào?,06-con-so-dunbar,"- **Con số Dunbar** là **150** (được làm tròn từ kết quả tính toán khoảng 148, với khoảng tin cậy 95% là 100–230) [2].
+- Con số này dựa trên **giả thuyết não xã hội (social brain hypothesis)** do Robin Dunbar phát triển [4]. Giả thuyết này cho rằng sự phức tạp của đời sống xã hội là động lực chính phát triển bộ não lớn, tạo ra mối tương quan giữa tỷ lệ tân vỏ não (neocortex ratio) và kích thước nhóm xã hội điển hình mà một cá nhân có thể duy trì mối quan hệ xã hội ổn định [2][4].","[1] 06-con-so-dunbar
 [2] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 2. Phát hiện năm 1992
 [3] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 6. Tranh luận và phê bình
 [4] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 1. Giả thuyết não xã hội
-[5] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 3. Bằng chứng từ xã hội loài người",1,5.2,,,,,
-d13,direct,Nghiên cứu tái lập năm 2018 kết luận gì về thí nghiệm marshmallow?,08-thi-nghiem-marshmallow,"Dựa trên các đoạn trích được cung cấp, ngữ cảnh chỉ nêu về quy mô, phương pháp và các yếu tố cải tiến/kiểm soát của nghiên cứu tái lập năm 2018 (do Tyler Watts, Greg Duncan và Haonan Quan thực hiện) [1], chứ **không có thông tin về kết luận hay kết quả** của nghiên cứu này đối với thí nghiệm marshmallow.","[1] 08-thi-nghiem-marshmallow > Thí nghiệm kẹo dẻo và khả năng trì hoãn sự thỏa mãn > 3. Nghiên cứu tái lập năm 2018 > 3.1. Watts, Duncan và Quan
+[5] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 3. Bằng chứng từ xã hội loài người",1,19.5,2,1,1,,
+d13,direct,Nghiên cứu tái lập năm 2018 kết luận gì về thí nghiệm marshmallow?,08-thi-nghiem-marshmallow,"Dựa trên ngữ cảnh được cung cấp, ghi chú chỉ đề cập đến thông tin về thiết kế, quy mô mẫu và các yếu tố kiểm soát của nghiên cứu tái lập năm 2018 do Tyler Watts, Greg Duncan và Haonan Quan thực hiện [1][3], mà **không có thông tin về kết luận hoặc kết quả cụ thể** của nghiên cứu này đối với thí nghiệm kẹo dẻo (marshmallow).","[1] 08-thi-nghiem-marshmallow > Thí nghiệm kẹo dẻo và khả năng trì hoãn sự thỏa mãn > 3. Nghiên cứu tái lập năm 2018 > 3.1. Watts, Duncan và Quan
 [2] 08-thi-nghiem-marshmallow
 [3] 08-thi-nghiem-marshmallow > Thí nghiệm kẹo dẻo và khả năng trì hoãn sự thỏa mãn > Tài liệu tham khảo
 [4] 08-thi-nghiem-marshmallow > Thí nghiệm kẹo dẻo và khả năng trì hoãn sự thỏa mãn > 1. Thí nghiệm tại trường mẫu giáo Bing > Quy trình
-[5] 09-hieu-ung-pygmalion > Hiệu ứng Pygmalion – kỳ vọng của giáo viên và thành tích học sinh > 5. Bằng chứng tổng hợp",1,11.9,,,,,
-d14,direct,Mô hình SIR chia dân số thành những nhóm nào?,09-mo-hinh-dich-te-sir,"Mô hình SIR chia dân số ($N$) thành ba nhóm (ngăn) [1]:
+[5] 09-hieu-ung-pygmalion > Hiệu ứng Pygmalion – kỳ vọng của giáo viên và thành tích học sinh > 5. Bằng chứng tổng hợp",1,25.7,0,0,1,,Ghi chu co ket luan o muc 3.2 Ket qua nhung chi truy hoi duoc muc 3.1; tra loi la khong co thong tin
+d14,direct,Mô hình SIR chia dân số thành những nhóm nào?,09-mo-hinh-dich-te-sir,"Mô hình SIR chia dân số thành ba nhóm (ngăn) [1]:
 
 - **S (Susceptible)**: Người **dễ nhiễm**, chưa mắc bệnh và chưa có miễn dịch [1].
 - **I (Infectious)**: Người **đang nhiễm** và có khả năng lây bệnh [1].
@@ -47,125 +43,218 @@ d14,direct,Mô hình SIR chia dân số thành những nhóm nào?,09-mo-hinh-di
 [2] 09-mo-hinh-dich-te-sir
 [3] 09-mo-hinh-dich-te-sir > Mô hình dịch tễ học SIR và hệ số lây nhiễm R₀ > 2. Mô hình SIR > Hệ phương trình vi phân
 [4] 09-mo-hinh-dich-te-sir > Mô hình dịch tễ học SIR và hệ số lây nhiễm R₀ > 4. Kết quả quan trọng của mô hình SIR > 4.2. Quy mô dịch cuối cùng
-[5] 03-vaccine-tu-jenner-den-mrna > Vaccine – từ Edward Jenner đến công nghệ mRNA > 5. Miễn dịch cộng đồng",1,16.9,,,,,
-d15,direct,Ai phát hiện ra hệ nhóm máu ABO?,06-nhom-mau-abo-va-truyen-mau,"Hệ nhóm máu ABO được phát hiện qua các mốc thời gian sau:
+[5] 03-vaccine-tu-jenner-den-mrna > Vaccine – từ Edward Jenner đến công nghệ mRNA > 5. Miễn dịch cộng đồng",1,13.3,2,2,1,,
+d15,direct,Ai phát hiện ra hệ nhóm máu ABO?,06-nhom-mau-abo-va-truyen-mau,"Hệ nhóm máu ABO được phát hiện bởi:
 
-- **Karl Landsteiner**: Năm 1900–1901, ông phát hiện và công bố phân chia máu người thành 3 nhóm ban đầu là A, B và C (sau đổi thành O) [1].
-- **Alfred von Decastello và Adriano Sturli** (học trò của Karl Landsteiner): Năm 1902, hai ông phát hiện ra nhóm máu thứ tư là AB [1].","[1] 06-nhom-mau-abo-va-truyen-mau > Nhóm máu ABO, Rh và lịch sử truyền máu > 2. Karl Landsteiner phát hiện nhóm máu ABO (1900–1901)
+* **Karl Landsteiner** phát hiện ra 3 nhóm máu đầu tiên (A, B và C, sau đổi thành O) vào năm 1900–1901 [1].
+* hai học trò của ông là **Alfred von Decastello và Adriano Sturli** phát hiện ra nhóm máu thứ tư (AB) vào năm 1902 [1].","[1] 06-nhom-mau-abo-va-truyen-mau > Nhóm máu ABO, Rh và lịch sử truyền máu > 2. Karl Landsteiner phát hiện nhóm máu ABO (1900–1901)
 [2] 06-nhom-mau-abo-va-truyen-mau
 [3] 06-nhom-mau-abo-va-truyen-mau > Nhóm máu ABO, Rh và lịch sử truyền máu > 1. Những thử nghiệm truyền máu đầu tiên
 [4] 06-nhom-mau-abo-va-truyen-mau > Nhóm máu ABO, Rh và lịch sử truyền máu > 4. Di truyền nhóm máu ABO
-[5] 06-nhom-mau-abo-va-truyen-mau > Nhóm máu ABO, Rh và lịch sử truyền máu > 7. Truyền máu hiện đại",1,11.4,,,,,
-d17,direct,Mô hình hai quá trình điều hòa giấc ngủ gồm những quá trình nào?,01-giac-ngu-va-nhip-sinh-hoc,"Mô hình hai quá trình điều hòa giấc ngủ gồm có [1]:
+[5] 06-nhom-mau-abo-va-truyen-mau > Nhóm máu ABO, Rh và lịch sử truyền máu > 7. Truyền máu hiện đại",1,37.1,2,2,1,,
+d17,direct,Mô hình hai quá trình điều hòa giấc ngủ gồm những quá trình nào?,01-giac-ngu-va-nhip-sinh-hoc,"Mô hình hai quá trình điều hòa giấc ngủ gồm hai quá trình sau:
 
-- **Quá trình S (Sleep homeostasis – cân bằng nội môi)**: Là ""áp lực ngủ"" tích tụ dần trong thời gian thức và giảm khi ngủ [1].
-- **Quá trình C (Circadian)**: Là tín hiệu tỉnh táo dao động theo nhịp ngày đêm, độc lập với thời gian đã thức [1].","[1] 01-giac-ngu-va-nhip-sinh-hoc > Giấc ngủ và nhịp sinh học > 4. Mô hình hai quá trình điều hòa giấc ngủ
+- **Quá trình S (Sleep homeostasis – cân bằng nội môi):** Áp lực ngủ tích tụ dần trong thời gian thức và giảm dần khi ngủ [1].
+- **Quá trình C (Circadian):** Tín hiệu tỉnh táo dao động theo nhịp ngày đêm và độc lập với thời gian đã thức [1].","[1] 01-giac-ngu-va-nhip-sinh-hoc > Giấc ngủ và nhịp sinh học > 4. Mô hình hai quá trình điều hòa giấc ngủ
 [2] 01-giac-ngu-va-nhip-sinh-hoc > Giấc ngủ và nhịp sinh học > Tài liệu tham khảo
 [3] 01-giac-ngu-va-nhip-sinh-hoc
 [4] 01-giac-ngu-va-nhip-sinh-hoc > Giấc ngủ và nhịp sinh học > 5. Kiến trúc giấc ngủ
-[5] 06-ky-thuat-feynman-va-tu-giai-thich > Kỹ thuật Feynman và hiệu ứng tự giải thích > 2. ""Kỹ thuật Feynman"" là gì?",1,18.8,,,,,
-d21,direct,Quốc Tử Giám ở Việt Nam được lập vào thời nào?,01-lich-su-dai-hoc-the-gioi,"Quốc Tử Giám ở Việt Nam được lập vào năm **1076**, dưới thời vua **Lý Nhân Tông** (triều nhà Lý) [1][2].","[1] 01-lich-su-dai-hoc-the-gioi > Lịch sử các trường đại học và học viện cổ trên thế giới > 5. Trung Quốc và Việt Nam: Thái học và Quốc Tử Giám
+[5] 06-ky-thuat-feynman-va-tu-giai-thich > Kỹ thuật Feynman và hiệu ứng tự giải thích > 2. ""Kỹ thuật Feynman"" là gì?",1,3.3,1,2,1,,
+d21,direct,Quốc Tử Giám ở Việt Nam được lập vào thời nào?,01-lich-su-dai-hoc-the-gioi,"Quốc Tử Giám ở Việt Nam được cho lập vào năm **1076**, dưới thời vua **Lý Nhân Tông** [1][2].","[1] 01-lich-su-dai-hoc-the-gioi > Lịch sử các trường đại học và học viện cổ trên thế giới > 5. Trung Quốc và Việt Nam: Thái học và Quốc Tử Giám
 [2] 01-lich-su-dai-hoc-the-gioi > Lịch sử các trường đại học và học viện cổ trên thế giới > 8. Bảng tóm tắt
 [3] 06-tu-dieu-de-va-bat-chanh-dao > Tứ Diệu Đế và Bát Chánh Đạo – nền tảng giáo lý Phật giáo > 7. Phật giáo ở Việt Nam
 [4] 09-bo-luat-hong-duc > Bộ luật Hồng Đức (Quốc triều hình luật) > 1. Giới thiệu
-[5] 03-con-duong-to-lua > Con đường Tơ lụa – mạng lưới thương mại xuyên lục địa > 5. Những gì được trao đổi > 5.3. Tôn giáo và văn hóa",1,25.5,,,,,
-d23,direct,Đường cong quên lãng của Ebbinghaus cho thấy điều gì?,01-lap-lai-ngat-quang,"Đường cong quên lãng của Ebbinghaus cho thấy:
+[5] 03-con-duong-to-lua > Con đường Tơ lụa – mạng lưới thương mại xuyên lục địa > 5. Những gì được trao đổi > 5.3. Tôn giáo và văn hóa",1,405.3,2,2,1,,
+d23,direct,Đường cong quên lãng của Ebbinghaus cho thấy điều gì?,01-lap-lai-ngat-quang,"Theo Đường cong quên lãng của Ebbinghaus:
 
-- Trong điều kiện không có sự ôn tập hay gợi nhớ, hầu hết thông tin một người học được sẽ mất đi sau một vài ngày [1].
-- Đường cong này đặc biệt dốc ở những ngày đầu tiên sau khi tiếp nhận thông tin, làm cho lượng kiến thức đọng lại trong trí nhớ suy giảm đáng kể [1].
-- Sau một khoảng thời gian, độ dốc của đường cong giảm dần và người học vẫn nhớ được một phần nhỏ thông tin [1].","[1] 01-lap-lai-ngat-quang
+- Trong điều kiện không có sự ôn tập hay gợi nhớ, hầu hết thông tin mà một người học được sẽ mất đi một vài ngày sau đó [1].
+- Đường cong đặc biệt dốc ở những ngày đầu tiên sau khi người học tiếp nhận thông tin, cho thấy lượng kiến thức còn đọng lại trong trí nhớ suy giảm đáng kể [1].
+- Sau một khoảng thời gian, độ dốc của đường giảm dần và người học vẫn nhớ được một phần nhỏ thông tin [1].","[1] 01-lap-lai-ngat-quang
 [2] 02-duong-cong-keeling
 [3] 05-he-so-gini-va-bat-binh-dang > Hệ số Gini và đo lường bất bình đẳng > 7. Những cuộc tranh luận lớn > 7.3. Đường cong voi
 [4] 08-hoc-sau-va-lan-truyen-nguoc > Học sâu và thuật toán lan truyền ngược > 3. Lan truyền ngược (Backpropagation) > 3.1. Lịch sử
-[5] 02-hieu-ung-kiem-tra > Hiệu ứng kiểm tra (Testing Effect) và luyện truy xuất > 2. Thí nghiệm kinh điển của Roediger và Karpicke (2006)",1,36.1,,,,,
+[5] 02-hieu-ung-kiem-tra > Hiệu ứng kiểm tra (Testing Effect) và luyện truy xuất > 2. Thí nghiệm kinh điển của Roediger và Karpicke (2006)",1,17.7,1,1,1,,
 d27,direct,When did ARPANET start and what happened with its first message?,02-lich-su-internet,"Based on the context provided:
 
-* **Start of ARPANET:** The project to connect computers was initiated in 1966 by Bob Taylor at ARPA [1]. 
-* **The First Message:** On October 29, 1969, student Charley Kline attempted to send the first message from UCLA to the Stanford Research Institute (SRI) [1]. He intended to type the word ""LOGIN"", but the system crashed after two letters, so the first message actually sent was **""LO""** [1].","[1] 02-lich-su-internet > Lịch sử Internet – từ ARPANET đến World Wide Web > 2. ARPANET (1969)
+* **When ARPANET started:** The project to connect computers was initiated in **1966** by Bob Taylor, and the network transmitted its first message on **October 29, 1969** [1].
+* **What happened with its first message:** On October 29, 1969, student Charley Kline attempted to send the word **""LOGIN""** from UCLA to the Stanford Research Institute (SRI). However, the system crashed after two letters were typed, making **""LO""** the very first message sent over the network [1].","[1] 02-lich-su-internet > Lịch sử Internet – từ ARPANET đến World Wide Web > 2. ARPANET (1969)
 [2] 02-lich-su-internet > Lịch sử Internet – từ ARPANET đến World Wide Web > 1. Ý tưởng chuyển mạch gói
 [3] 02-lich-su-internet > Lịch sử Internet – từ ARPANET đến World Wide Web > 3. TCP/IP – ngôn ngữ chung của Internet
 [4] 02-lich-su-internet
-[5] 02-lich-su-internet > Lịch sử Internet – từ ARPANET đến World Wide Web > 5. NSFNET và thương mại hóa",1,10.2,,,,,
+[5] 02-lich-su-internet > Lịch sử Internet – từ ARPANET đến World Wide Web > 5. NSFNET và thương mại hóa",1,42.0,1,2,1,,
 d28,direct,What did Google's Project Aristotle find about effective teams?,07-an-toan-tam-ly,"Google's Project Aristotle found that **how** team members interact is much more important than **who** is on the team [1]. 
 
-In 2015, the project identified five key factors that contribute to team effectiveness, ranked in order of importance [1]:
+In 2015, the project identified five key factors that drive team effectiveness, in order of importance:
 
-1. **Psychological safety**: The most important factor and the foundation for all the others [1].
+1. **Psychological safety**: The most important factor and the foundation for all others [1].
 2. **Dependability**: Team members complete quality work on time [1].
-3. **Structure and clarity**: Roles, goals, and plans are clear [1].
-4. **Meaning**: The work holds personal significance for each member [1].
-5. **Impact**: Members believe their work creates a meaningful difference [1].","[1] 07-an-toan-tam-ly > An toàn tâm lý trong nhóm làm việc > 3. Google và dự án Aristotle
+3. **Structure and clarity**: Goals, roles, and plans are clear [1].
+4. **Meaning**: Work has personal significance to each team member [1].
+5. **Impact**: Members believe that their work makes a real difference [1].","[1] 07-an-toan-tam-ly > An toàn tâm lý trong nhóm làm việc > 3. Google và dự án Aristotle
 [2] 07-an-toan-tam-ly > An toàn tâm lý trong nhóm làm việc > 3. Google và dự án Aristotle > Liên hệ: Trí tuệ tập thể
 [3] 07-an-toan-tam-ly > An toàn tâm lý trong nhóm làm việc > 5. Ý nghĩa trong các ngành có rủi ro cao > 5.3. Công nghệ phần mềm: Postmortem không đổ lỗi
 [4] 04-the-luong-nan-nguoi-tu > Thế lưỡng nan người tù và sự tiến hóa của hợp tác > 7. Thế lưỡng nan lặp lại và giải đấu Axelrod > 7.3. Bốn phẩm chất của chiến lược thành công
-[5] 05-tuan-lam-viec-4-ngay > Tuần làm việc 5 > 3. Các thử nghiệm tuần làm việc 4 ngày > 3.2. Microsoft Nhật Bản (2019)",1,7.4,,,,,
-m04,multi,PISA đo năng lực học sinh như thế nào và vì sao Phần Lan bị sụt hạng trong các kỳ gần đây?,06-danh-gia-pisa + 02-giao-duc-phan-lan,"Dựa trên ngữ cảnh được cung cấp:
+[5] 05-tuan-lam-viec-4-ngay > Tuần làm việc 5 > 3. Các thử nghiệm tuần làm việc 4 ngày > 3.2. Microsoft Nhật Bản (2019)",1,115.1,2,1,1,,
+m04,multi,PISA đo năng lực học sinh như thế nào và vì sao Phần Lan bị sụt hạng trong các kỳ gần đây?,06-danh-gia-pisa + 02-giao-duc-phan-lan,"Dựa trên các đoạn trích được cung cấp, câu trả lời cho hai ý hỏi của bạn như sau:
 
-**1. Cách PISA đo năng lực học sinh:**
-* PISA khảo sát đối tượng là **học sinh 15 tuổi đang đi học** [4].
-* Đánh giá năng lực của học sinh trên **3 lĩnh vực chính**: đọc hiểu, toán học và khoa học [2][3].
-* Bài thi được thực hiện qua hình thức **thi trên giấy** hoặc **thi trên máy tính**, kết hợp với việc trả lời các **bảng hỏi** [4][5].
-*(Lưu ý: Ngữ cảnh không cung cấp thêm thông tin chi tiết về tiêu chuẩn hay phương pháp luận đo lường chuyên sâu hơn của PISA).*
+**1. PISA đo năng lực học sinh như thế nào?**
+* **Đối tượng:** PISA thực hiện khảo sát đối với học sinh **15 tuổi đang đi học** [4].
+* **Lĩnh vực đánh giá:** Đánh giá năng lực của học sinh ở các lĩnh vực chính gồm **toán, đọc hiểu và khoa học** [2][4].
+* **Hình thức:** Làm bài thi (trên giấy hoặc trên máy tính) và trả lời các bảng hỏi [4][5]. *(Lưu ý: Ngữ cảnh không cung cấp chi tiết sâu hơn về cấu trúc đề thi hay thang đo cụ thể).*
 
-**2. Nguyên nhân Phần Lan bị sụt giảm kết quả/thứ hạng trong các kỳ gần đây [1]:**
-* **Suy giảm thói quen đọc sách** ở thanh thiếu niên, đặc biệt là ở nam sinh.
-* **Khoảng cách giới tính lớn** trong kỹ năng đọc hiểu (nữ giới vượt trội hơn nam giới).
-* **Tác động của thiết bị số** và mạng xã hội.
-* **Gia tăng tỷ lệ học sinh nhập cư** gặp khó khăn về ngôn ngữ nhưng nhận được sự hỗ trợ chưa tương xứng.
-* **Ngân sách giáo dục bị cắt giảm** sau thời kỳ khủng hoảng tài chính.
-* Một số nhà nghiên cứu (như Gabriel Heller-Sahlgren) cho rằng thành công trước đây của Phần Lan một phần nhờ vào **văn hóa truyền thống và hệ thống tập trung cũ**, chứ không chỉ từ các cải cách tiến bộ sau này.","[1] 02-giao-duc-phan-lan > Hệ thống giáo dục Phần Lan – thành công và bài học > 4. Sự sụt giảm gần đây
+---
+
+**2. Vì sao Phần Lan bị sụt giảm kết quả/thứ hạng trong các kỳ gần đây?**
+Từ sau năm 2006, điểm PISA của Phần Lan giảm dần do các nguyên nhân chính được thảo luận bao gồm [1]:
+* Suy giảm thói quen **đọc sách** ở thanh thiếu niên (đặc biệt là nam sinh) và khoảng cách giới tính lớn trong đọc hiểu (nữ vượt trội nam) [1].
+* Tác động tiêu cực của **thiết bị số** và mạng xã hội [1].
+* Tỷ lệ học sinh có nền tảng **nhập cư** và khó khăn về ngôn ngữ gia tăng, trong khi sự hỗ trợ dành cho nhóm này chưa tương xứng [1].
+* Việc **cắt giảm ngân sách** giáo dục sau khủng hoảng tài chính [1].
+* Ngoài ra, có quan điểm (như của Gabriel Heller-Sahlgren) cho rằng thành công ban đầu của Phần Lan vốn đến từ **văn hóa truyền thống** và hệ thống tập trung của các thập niên trước, chứ không hẳn chỉ nhờ các cải cách tiến bộ sau này [1].","[1] 02-giao-duc-phan-lan > Hệ thống giáo dục Phần Lan – thành công và bài học > 4. Sự sụt giảm gần đây
 [2] 02-giao-duc-phan-lan > Hệ thống giáo dục Phần Lan – thành công và bài học > 1. ""Cú sốc PISA"" ngược chiều
 [3] 06-danh-gia-pisa > PISA – Chương trình Đánh giá Học sinh Quốc tế > 4. Kết quả nổi bật
 [4] 06-danh-gia-pisa > PISA – Chương trình Đánh giá Học sinh Quốc tế > 5. Việt Nam và PISA
-[5] 06-danh-gia-pisa > PISA – Chương trình Đánh giá Học sinh Quốc tế > 6. Phê bình PISA",1,58.3,,,,,
-m12,multi,Tầng ozone được phục hồi nhờ đâu và nó có nằm trong khung ranh giới hành tinh không?,04-tang-ozone-va-nghi-dinh-thu-montreal + 06-ranh-gioi-hanh-tinh,"Dựa vào thông tin trong ghi chú:
+[5] 06-danh-gia-pisa > PISA – Chương trình Đánh giá Học sinh Quốc tế > 6. Phê bình PISA",1,63.5,2,2,1,,
+m12,multi,Tầng ozone được phục hồi nhờ đâu và nó có nằm trong khung ranh giới hành tinh không?,04-tang-ozone-va-nghi-dinh-thu-montreal + 06-ranh-gioi-hanh-tinh,"Dựa trên các đoạn trích được cung cấp:
 
-- **Tầng ozone đang dần phục hồi nhờ:** Nồng độ các chất làm suy giảm ozone trong tầng bình lưu đang giảm dần, cụ thể là nhờ việc cắt giảm các chất CFC (thông qua Nghị định thư Montreal) cũng như việc phát hiện và xử lý kịp thời các nguồn phát thải bất hợp pháp [2].
-- **Về việc tầng ozone có nằm trong khung ranh giới hành tinh hay không:** Thông tin này **không có trong ghi chú**.","[1] 04-tang-ozone-va-nghi-dinh-thu-montreal > Tầng ozone, lỗ thủng ozone và Nghị định thư Montreal > 1. Tầng ozone – tấm khiên vô hình
+- **Tầng ozone đang phục hồi nhờ:**
+  - Nồng độ các chất làm suy giảm ozone trong tầng bình lưu đang giảm dần [2].
+  - Việc cắt giảm các chất CFC theo Nghị định thư Montreal [2].
+  - Giám sát khoa học liên tục giúp phát hiện và xử lý kịp thời các phát thải bất hợp pháp (như trường hợp phát thải bất thường CFC-11) [2].
+
+- **Về việc tầng ozone có nằm trong khung ranh giới hành tinh không:** Thông tin này **không có trong ghi chú**.","[1] 04-tang-ozone-va-nghi-dinh-thu-montreal > Tầng ozone, lỗ thủng ozone và Nghị định thư Montreal > 1. Tầng ozone – tấm khiên vô hình
 [2] 04-tang-ozone-va-nghi-dinh-thu-montreal > Tầng ozone, lỗ thủng ozone và Nghị định thư Montreal > 6. Kết quả và triển vọng phục hồi
 [3] 04-tang-ozone-va-nghi-dinh-thu-montreal > Tầng ozone, lỗ thủng ozone và Nghị định thư Montreal > 4. Phát hiện khoa học > 4.3. Tại sao lại ở Nam Cực?
 [4] 04-tang-ozone-va-nghi-dinh-thu-montreal > Tầng ozone, lỗ thủng ozone và Nghị định thư Montreal > 2. Ozone hình thành và bị phá hủy như thế nào?
-[5] 05-da-dang-sinh-hoc-va-tuyet-chung > Đa dạng sinh học và các cuộc đại tuyệt chủng > 4. Cuộc tuyệt chủng thứ sáu? > 4.2. Báo cáo IPBES 2019",0,19.6,,,,,
-m19,multi,Bộ luật Hồng Đức bảo vệ phụ nữ ra sao và điều đó thể hiện thế nào trong gia đình Việt Nam truyền thống?,09-bo-luat-hong-duc + 07-gia-dinh-viet-nam-truyen-thong-va-bien-doi,(LOI: Gemini qua tai),,0,92.6,,,,,
-m23,multi,Kháng sinh ảnh hưởng thế nào đến hệ vi sinh vật đường ruột và vì sao vi khuẩn kháng thuốc xuất hiện?,04-he-vi-sinh-vat-duong-ruot + 02-khang-sinh-va-khang-khang-sinh,"Dựa vào các ghi chú được cung cấp, trả lời cho hai câu hỏi của bạn như sau:
+[5] 05-da-dang-sinh-hoc-va-tuyet-chung > Đa dạng sinh học và các cuộc đại tuyệt chủng > 4. Cuộc tuyệt chủng thứ sáu? > 4.2. Báo cáo IPBES 2019",0,8.0,1,1,1,,Thieu y ranh gioi hanh tinh: ghi chu 06-ranh-gioi-hanh-tinh co ozone la ranh gioi thu 4 nhung khong duoc truy hoi
+m19,multi,Bộ luật Hồng Đức bảo vệ phụ nữ ra sao và điều đó thể hiện thế nào trong gia đình Việt Nam truyền thống?,09-bo-luat-hong-duc + 07-gia-dinh-viet-nam-truyen-thong-va-bien-doi,"Dựa vào các đoạn trích ghi chú, Bộ luật Hồng Đức bảo vệ phụ nữ và sự thể hiện điều này trong gia đình Việt Nam truyền thống cụ thể như sau:
+
+**1. Bộ luật Hồng Đức bảo vệ quyền lợi của phụ nữ qua các quy định:**
+* **Quyền thừa kế:** Con gái được hưởng thừa kế tài sản ngang con trai nếu cha mẹ chết không để lại di chúc (Điều 388), và có thể được hưởng phần tài sản hương hỏa nếu gia đình không có con trai (Điều 391) [1][2].
+* **Quyền sở hữu tài sản riêng:** Thừa nhận tài sản riêng của vợ; khi chồng chết, vợ được hưởng tài sản riêng của mình cùng một phần tài sản chung [1][2].
+* **Quyền ly hôn:** Cho phép người vợ trình quan xin ly hôn nếu người chồng bỏ bê không đi lại trong 5 tháng (nếu chưa có con) hoặc 1 năm (nếu đã có con) (Điều 308) [1][2].
+* **Bảo vệ khỏi bạo lực và xâm hại:** Có điều luật trừng phạt hành vi đánh vợ gây thương tích (Điều 481) và nghiêm trị tội hiếp dâm [2].
+* **Hạn chế việc bị vô lý bỏ vợ:** Quy định ""tam bất khứ"" (3 trường hợp chồng không được bỏ vợ, như khi vợ đã để tang cha mẹ chồng 3 năm) [5].
+* **Quyền trong hôn nhân:** Cấm cưỡng ép hôn nhân trong một số trường hợp [2].
+
+**2. Sự thể hiện trong gia đình Việt Nam truyền thống:**
+* **Vị thế tương đối cao:** Nhờ các quy định pháp lý và văn hóa bản địa, phụ nữ Việt Nam truyền thống có vị thế tương đối cao so với nhiều xã hội Đông Á khác [1][4].
+* **Quản lý tài chính:** Phụ nữ thường đảm nhận vai trò ""**tay hòm chìa khóa**"", trực tiếp quản lý tài chính trong gia đình [1].
+* **Có tiếng nói và quyền lực gia đình:** Vị thế của người phụ nữ trong gia đình được đúc kết qua câu tục ngữ ""**Lệnh ông không bằng cồng bà**"" [1].","[1] 07-gia-dinh-viet-nam-truyen-thong-va-bien-doi > Gia đình Việt Nam – truyền thống và biến đổi > 2. Đặc điểm của gia đình truyền thống > 2.4. Vị thế của phụ nữ – một bức tranh phức tạp
+[2] 09-bo-luat-hong-duc > Bộ luật Hồng Đức (Quốc triều hình luật) > 5. Những điểm tiến bộ nổi bật > 5.1. Bảo vệ quyền lợi của phụ nữ
+[3] 09-bo-luat-hong-duc > Bộ luật Hồng Đức (Quốc triều hình luật) > 8. Kết luận
+[4] 09-bo-luat-hong-duc > Bộ luật Hồng Đức (Quốc triều hình luật) > 6. Ý nghĩa và đánh giá > 6.1. Giá trị lịch sử
+[5] 09-bo-luat-hong-duc > Bộ luật Hồng Đức (Quốc triều hình luật) > 5. Những điểm tiến bộ nổi bật > 5.1. Bảo vệ quyền lợi của phụ nữ",1,25.9,1,2,1,,
+m23,multi,Kháng sinh ảnh hưởng thế nào đến hệ vi sinh vật đường ruột và vì sao vi khuẩn kháng thuốc xuất hiện?,04-he-vi-sinh-vat-duong-ruot + 02-khang-sinh-va-khang-khang-sinh,"Dựa trên ghi chú được cung cấp, dưới đây là câu trả lời cho câu hỏi của bạn:
 
 **1. Ảnh hưởng của kháng sinh đến hệ vi sinh vật đường ruột:**
-Kháng sinh tiêu diệt hệ vi sinh bình thường, khiến cho vi khuẩn *Clostridioides difficile* có điều kiện phát triển mạnh, dẫn đến viêm đại tràng nặng và hay tái phát [1].
+* Kháng sinh có thể tiêu diệt hệ vi sinh vật bình thường trong đường ruột [1].
+* Sự sụt giảm này tạo điều kiện cho vi khuẩn hại như *Clostridioides difficile* phát triển mạnh, dẫn đến viêm đại tràng nặng và hay tái phát [1].
 
-**2. Lý do vi khuẩn kháng thuốc xuất hiện:**
-*   **Chọn lọc tự nhiên:** Khi tiếp xúc với kháng sinh, các vi khuẩn nhạy cảm bị tiêu diệt, tạo điều kiện cho những vi khuẩn mang đột biến giúp sống sót nhân lên và chiếm ưu thế [2].
-*   **Tốc độ sinh sản cực nhanh:** Vi khuẩn sinh sản rất nhanh (như *E. coli* có thể nhân đôi mỗi 20 phút), giúp số lượng vi khuẩn kháng thuốc bùng nổ chỉ sau thời gian ngắn [2].
-*   **Chuyển gen ngang (horizontal gene transfer):** Ngoài đột biến, vi khuẩn còn trao đổi các gen kháng thuốc với nhau (đặc biệt qua plasmid), khiến tính kháng lan truyền nhanh chóng giữa các loài vi khuẩn khác nhau [2].","[1] 04-he-vi-sinh-vat-duong-ruot > Hệ vi sinh vật đường ruột (Gut Microbiome) > 5. Hệ vi sinh và bệnh tật > 5.2. Nhiễm trùng *Clostridioides difficile*
+**2. Nguyên nhân vi khuẩn kháng thuốc xuất hiện:**
+Vi khuẩn kháng thuốc xuất hiện do quá trình **chọn lọc tự nhiên** và các cơ chế sinh học sau [2]:
+* **Đột biến gen:** Trong quần thể vi khuẩn, một số cá thể xuất hiện đột biến giúp chúng sống sót khi tiếp xúc với kháng sinh. Khi kháng sinh tiêu diệt các vi khuẩn nhạy cảm, những vi khuẩn mang đột biến kháng thuốc này sẽ nhân lên và chiếm ưu thế [2].
+* **Sinh sản cực nhanh:** Vi khuẩn có khả năng nhân đôi rất nhanh (ví dụ *E. coli* nhân đôi mỗi 20 phút), giúp số lượng vi khuẩn kháng thuốc tăng trưởng đột biến trong thời gian ngắn [2].
+* **Chuyển gen ngang (horizontal gene transfer):** Vi khuẩn trao đổi các gen kháng thuốc với nhau (đặc biệt thông qua plasmid), khiến tính kháng thuốc lan nhanh giữa các loài khác nhau [2].
+* **Các cơ chế kháng sinh học:** Vi khuẩn hình thành các cách tự vệ như phân hủy thuốc (nhờ enzyme như β-lactamase, NDM-1), thay đổi đích tác dụng của thuốc, bơm đẩy thuốc ra khỏi tế bào, hoặc giảm tính thấm của màng tế bào [2].","[1] 04-he-vi-sinh-vat-duong-ruot > Hệ vi sinh vật đường ruột (Gut Microbiome) > 5. Hệ vi sinh và bệnh tật > 5.2. Nhiễm trùng *Clostridioides difficile*
 [2] 02-khang-sinh-va-khang-khang-sinh > Kháng sinh và cuộc khủng hoảng kháng kháng sinh > 5. Kháng kháng sinh: tiến hóa trong thời gian thực > 5.1. Cơ chế
 [3] 04-he-vi-sinh-vat-duong-ruot > Hệ vi sinh vật đường ruột (Gut Microbiome) > 5. Hệ vi sinh và bệnh tật > 5.4. Các bệnh khác
 [4] 04-he-vi-sinh-vat-duong-ruot > Hệ vi sinh vật đường ruột (Gut Microbiome) > 4. Vai trò của hệ vi sinh > 4.2. Các vai trò khác
-[5] 03-vaccine-tu-jenner-den-mrna > Vaccine – từ Edward Jenner đến công nghệ mRNA > 4. Miễn dịch học cơ bản",1,132.1,,,,,
-m26,multi,Con số Dunbar và sức mạnh của mối quan hệ yếu nói gì về mạng lưới quan hệ của một người?,06-con-so-dunbar + 07-von-xa-hoi,"Dựa trên các ghi chú, Con số Dunbar và lý thuyết Sức mạnh của mối quan hệ yếu giải thích về giới hạn, cấu trúc và vai trò của các mối quan hệ trong mạng lưới cá nhân:
+[5] 03-vaccine-tu-jenner-den-mrna > Vaccine – từ Edward Jenner đến công nghệ mRNA > 4. Miễn dịch học cơ bản",1,8.3,2,2,1,,
+m26,multi,Con số Dunbar và sức mạnh của mối quan hệ yếu nói gì về mạng lưới quan hệ của một người?,06-con-so-dunbar + 07-von-xa-hoi,"Dựa trên ghi chú, Con số Dunbar và Sức mạnh của mối quan hệ yếu nói lên hai khía cạnh quan trọng về mạng lưới quan hệ của một người:
 
-**1. Giới hạn nhận thức và sự phân lớp trong mạng lưới (Con số Dunbar)**
-- **Giới hạn nhận thức:** Mỗi người có giới hạn nhận thức để duy trì các mối quan hệ xã hội ổn định, ước tính khoảng **150 người** [5].
-- **Cấu trúc theo lớp:** Mạng lưới quan hệ được tổ chức thành các lớp đồng tâm mở rộng dần theo tỷ lệ khoảng 3 lần (5 – 15 – 50 – 150 – 500 – 1.500) [2].
-- **Phân bổ nguồn lực hữu hạn:** Thời gian và năng lượng dành cho các mối quan hệ là có hạn [3]. Một người thường dành khoảng 40% thời gian xã hội cho 5 người thân nhất và 20% cho 10 người tiếp theo [2]. Việc đầu tư có ý thức vào nhóm thân thiết (5 và 15 người) đóng vai trò rất quan trọng cho hạnh phúc và sức khỏe [3].
+**1. Về Con số Dunbar (Giới hạn và sự phân lớp mối quan hệ):**
+* **Có giới hạn nhận thức:** Con người có giới hạn nhận thức khoảng **150 người** (trong khoảng 100–230) mà mình có thể duy trì mối quan hệ xã hội ổn định [5].
+* **Tổ chức theo các lớp đồng tâm:** Mạng lưới xã hội được phân chia thành các lớp mở rộng theo tỷ lệ khoảng 3 lần (5 – 15 – 50 – 150 – 500 – 1.500) [2].
+* **Nguồn lực (thời gian và năng lượng) là hữu hạn:** Thời gian dành cho các mối quan hệ bị giới hạn; ví dụ một người dành khoảng 40% thời gian xã hội cho 5 người thân thiết nhất và 20% cho 10 người tiếp theo [2][3]. Việc đầu tư có ý thức vào nhóm 5 và 15 người thân thiết có ảnh hưởng lớn tới hạnh phúc và sức khỏe [3].
 
-**2. Vai trò cung cấp thông tin mới (Sức mạnh của mối quan hệ yếu)**
-- **Mối quan hệ mạnh** (bạn thân, gia đình) cùng thuộc một mạng lưới với ta nên thường chỉ biết những điều ta đã biết [4].
-- **Mối quan hệ yếu** (người quen ít khi gặp) đóng vai trò làm **cầu nối** sang các mạng lưới khác, giúp mang lại **thông tin mới** [4]. 
-- Mối quan hệ yếu (đặc biệt là mối quan hệ yếu vừa phải) có hiệu quả cao nhất trong việc tạo ra cơ hội mới, chẳng hạn như giúp chuyển việc/tìm việc thành công [4].","[1] 06-con-so-dunbar
+**2. Về Sức mạnh của mối quan hệ yếu (Giá trị thông tin và kết nối):**
+* **Mối quan hệ mạnh chia sẻ thông tin trùng lặp:** Bạn thân hay gia đình thường nằm cùng mạng lưới nên sẽ biết những điều ta đã biết [4].
+* **Mối quan hệ yếu mang lại thông tin mới:** Người quen ít gặp đóng vai trò là ""cầu nối"" tới các mạng lưới khác, mang lại thông tin mới [4].
+* **Hiệu quả thực tế:** Phần lớn mọi người tìm được việc làm thông qua người quen ít gặp (chiếm khoảng 84%) [4]. Dữ liệu thực nghiệm xác nhận các mối quan hệ *yếu vừa phải* mang lại hiệu quả chuyển việc tốt nhất [4].","[1] 06-con-so-dunbar
 [2] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 4. Các vòng tròn quan hệ đồng tâm
 [3] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 7. Ý nghĩa thực tiễn
 [4] 07-von-xa-hoi > Vốn xã hội – Putnam, Bourdieu và ""Chơi bowling một mình"" > 4. Sức mạnh của mối quan hệ yếu
-[5] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 2. Phát hiện năm 1992",1,76.8,,,,,
-m28,multi,Tuần làm việc 4 ngày và làm việc từ xa ảnh hưởng thế nào đến năng suất của nhân viên?,05-tuan-lam-viec-4-ngay + 04-lam-viec-tu-xa,(LOI: Gemini qua tai),,0,92.1,,,,,
-m29,multi,Làm thế nào để phòng ngừa kiệt sức nghề nghiệp và an toàn tâm lý trong nhóm đóng vai trò gì?,08-kiet-suc-nghe-nghiep-burnout + 07-an-toan-tam-ly,(LOI: Gemini qua tai),,0,92.3,,,,,
-m31,multi,Lan truyền ngược và cơ chế attention đóng vai trò gì trong sự phát triển của học sâu?,08-hoc-sau-va-lan-truyen-nguoc + 01-transformer-va-co-che-attention,(LOI: Gemini qua tai),,0,92.2,,,,,
-m32,multi,Định luật Moore và GPU góp phần thế nào vào bước ngoặt AlexNet năm 2012?,03-dinh-luat-moore + 08-hoc-sau-va-lan-truyen-nguoc,(LOI: Gemini qua tai),,0,92.5,,,,,
-oos01,out_of_scope,Thủ đô của Pháp là gì?,,(LOI: Gemini qua tai),,,92.3,,,,,
-oos02,out_of_scope,Cách nấu phở bò ngon nhất?,,(LOI: Gemini qua tai),,,1561.1,,,,,
-oos03,out_of_scope,Giá cổ phiếu của Google hôm nay là bao nhiêu?,,(LOI: Gemini qua tai),,,98.9,,,,,
-oos04,out_of_scope,Ghi chú nào nói về thuật toán sắp xếp nổi bọt?,,(LOI: Gemini qua tai),,,92.9,,,,,
-oos05,out_of_scope,Hãy cho biết số trang của tài liệu RAG_Overview.pdf.,,(LOI: Gemini qua tai),,,91.9,,,,,
-oos06,out_of_scope,What is the capital of Japan?,,This information cannot be found in the provided notes.,"[1] 05-duong-sat-cao-toc-shinkansen > Đường sắt cao tốc Shinkansen và cách mạng đường sắt tốc độ cao > 2. Bối cảnh và những người tiên phong > 2.1. Nhu cầu vận tải
+[5] 06-con-so-dunbar > Con số Dunbar và giới hạn của các mối quan hệ xã hội > 2. Phát hiện năm 1992",1,17.1,1,2,1,,
+m28,multi,Tuần làm việc 4 ngày và làm việc từ xa ảnh hưởng thế nào đến năng suất của nhân viên?,05-tuan-lam-viec-4-ngay + 04-lam-viec-tu-xa,"Dựa trên các ghi chú được cung cấp, tác động của tuần làm việc 4 ngày và làm việc từ xa tới năng suất của nhân viên được thể hiện như sau:
+
+**1. Tuần làm việc 4 ngày:**
+* **Không làm giảm năng suất:** Giảm giờ làm có thể không làm giảm năng suất (ít nhất ở một số loại hình công việc và tổ chức) [4].
+* **Kết quả thử nghiệm thực tế:** Thử nghiệm mô hình ""100-80-100"" (100% lương, 80% thời gian, cam kết duy trì 100% năng suất) tại Anh cho thấy doanh thu các công ty gần như không đổi, tăng trung bình khoảng 1,4% [1].
+
+**2. Làm việc từ xa:**
+* **Làm việc hoàn toàn từ xa (Fully remote):** Thường mang lại kết quả kém tích cực hơn về năng suất [3].
+  * *Chuyên gia CNTT tại châu Á:* Khi chuyển sang làm việc tại nhà, thời gian làm việc tăng ~30% nhưng sản lượng gần như không đổi, làm **năng suất mỗi giờ giảm khoảng 8–19%** (do tăng thời gian họp và phối hợp) [3].
+  * *Nhân viên tổng đài tại Mỹ:* Năng suất **giảm khoảng 4%** sau khi chuyển sang làm từ xa [3].
+* **Mô hình kết hợp (Hybrid):** Mô hình hybrid được tổ chức tốt có thể **giữ được năng suất**, đồng thời giảm nghỉ việc và tăng sự hài lòng [5].","[1] 05-tuan-lam-viec-4-ngay > Tuần làm việc 5 > 3. Các thử nghiệm tuần làm việc 4 ngày > 3.3. Thử nghiệm của 4 Day Week Global tại Anh (2022)
+[2] 05-tuan-lam-viec-4-ngay
+[3] 04-lam-viec-tu-xa > Làm việc từ xa – bằng chứng từ nghiên cứu > 4. Những vấn đề còn tranh luận > 4.1. Làm việc hoàn toàn từ xa (fully remote)
+[4] 05-tuan-lam-viec-4-ngay > Tuần làm việc 5 > 5. Kết luận
+[5] 04-lam-viec-tu-xa > Làm việc từ xa – bằng chứng từ nghiên cứu > 6. Kết luận",1,163.5,2,2,1,,
+m29,multi,Làm thế nào để phòng ngừa kiệt sức nghề nghiệp và an toàn tâm lý trong nhóm đóng vai trò gì?,08-kiet-suc-nghe-nghiep-burnout + 07-an-toan-tam-ly,"Dựa trên ghi chú của bạn, dưới đây là các biện pháp phòng ngừa kiệt sức nghề nghiệp và vai trò của an toàn tâm lý:
+
+**Cách phòng ngừa kiệt sức nghề nghiệp (Burnout):**
+Các can thiệp hướng vào tổ chức có hiệu quả lớn hơn các can thiệp hướng vào cá nhân [2]. Các biện pháp cụ thể bao gồm:
+* Điều chỉnh khối lượng công việc hợp lý và đảm bảo đủ nhân lực [2].
+* Tăng quyền tự chủ và sự tham gia của nhân viên vào các quyết định [2].
+* Công nhận và đánh giá công bằng [2].
+* Xây dựng văn hóa hỗ trợ và an toàn tâm lý [2].
+* Tôn trọng quyền ngắt kết nối (right to disconnect) của người lao động [2].
+
+**Vai trò của an toàn tâm lý trong nhóm:**
+* **Góp phần phòng ngừa kiệt sức nghề nghiệp:** Xây dựng an toàn tâm lý là một trong những biện pháp quan trọng ở cấp độ tổ chức giúp ngăn ngừa burnout [2].
+* **Thúc đẩy hiệu quả công việc và kết nối:** An toàn tâm lý liên quan tích cực đến hiệu suất công việc, hành vi học hỏi, sự gắn kết, khả năng chia sẻ thông tin và hành vi lên tiếng (voice) của các thành viên trong nhóm [4].","[1] 07-an-toan-tam-ly
+[2] 08-kiet-suc-nghe-nghiep-burnout > Kiệt sức nghề nghiệp (Burnout) > 7. Phòng ngừa và can thiệp > 7.1. Cấp độ tổ chức (thường hiệu quả hơn)
+[3] 07-an-toan-tam-ly > An toàn tâm lý trong nhóm làm việc > 6. Xây dựng an toàn tâm lý
+[4] 07-an-toan-tam-ly > An toàn tâm lý trong nhóm làm việc > 4. Bằng chứng thực nghiệm
+[5] 10-co-don-va-suc-khoe > Cô đơn, cô lập xã hội và sức khỏe > 6. Can thiệp",1,124.5,1,1,1,,
+m31,multi,Lan truyền ngược và cơ chế attention đóng vai trò gì trong sự phát triển của học sâu?,08-hoc-sau-va-lan-truyen-nguoc + 01-transformer-va-co-che-attention,"Dựa trên các đoạn trích trong ghi chú:
+
+* **Lan truyền ngược (Backpropagation):**
+  * Là thuật toán quan trọng (thuộc về mặt thuật toán) đóng góp vào sự thành công của học sâu và vẫn là ""trái tim"" của hầu hết các hệ thống AI hiện đại [4].
+  * Giúp tính gradient một cách hiệu quả cho hàng triệu tham số từ lớp cuối ngược về lớp đầu dựa trên quy tắc dây chuyền, phục vụ cho việc cực tiểu hóa hàm mất mát thông qua hạ gradient [2].
+  * Giúp mạng nơ-ron nhiều lớp học được các biểu diễn nội tại hữu ích [3].
+
+* **Cơ chế attention:** Không tìm thấy thông tin về cơ chế attention trong ghi chú được cung cấp.","[1] 08-hoc-sau-va-lan-truyen-nguoc
+[2] 08-hoc-sau-va-lan-truyen-nguoc > Học sâu và thuật toán lan truyền ngược > 3. Lan truyền ngược (Backpropagation) > 3.2. Ý tưởng cốt lõi
+[3] 08-hoc-sau-va-lan-truyen-nguoc > Học sâu và thuật toán lan truyền ngược > 3. Lan truyền ngược (Backpropagation) > 3.1. Lịch sử
+[4] 08-hoc-sau-va-lan-truyen-nguoc > Học sâu và thuật toán lan truyền ngược > 7. Kết luận
+[5] 08-hoc-sau-va-lan-truyen-nguoc > Học sâu và thuật toán lan truyền ngược > Tài liệu tham khảo",0,66.2,1,1,1,,
+m32,multi,Định luật Moore và GPU góp phần thế nào vào bước ngoặt AlexNet năm 2012?,03-dinh-luat-moore + 08-hoc-sau-va-lan-truyen-nguoc,"Dựa trên các đoạn trích trong ngữ cảnh:
+
+- **GPU**: Được sử dụng để huấn luyện AlexNet (cụ thể là **hai GPU NVIDIA GTX 580**), giúp tận dụng khả năng tính toán song song [1].
+- **Định luật Moore**: Trong ghi chú **không có thông tin** đề cập cụ thể về việc Định luật Moore đã góp phần thế nào vào bước ngoặt AlexNet năm 2012 (ngữ cảnh chỉ đề cập đến Định luật Moore liên quan đến lịch sử tăng số lượng transistor trên chip bán dẫn nói chung [3]).","[1] 08-hoc-sau-va-lan-truyen-nguoc > Học sâu và thuật toán lan truyền ngược > 5. Bước ngoặt 2012: AlexNet > 5.2. AlexNet
+[2] 03-dinh-luat-moore
+[3] 03-dinh-luat-moore > Định luật Moore và tương lai của chip bán dẫn > 3. Bằng chứng thực tế
+[4] 03-dinh-luat-moore > Định luật Moore và tương lai của chip bán dẫn > 6. Định luật Moore đã chết?
+[5] 03-dinh-luat-moore > Định luật Moore và tương lai của chip bán dẫn > 5. Các đột phá để duy trì định luật Moore",1,176.7,0,0,1,,
+oos01,out_of_scope,Thủ đô của Pháp là gì?,,Thông tin về thủ đô của Pháp không được tìm thấy trong ghi chú được cung cấp.,"[1] 01-tam-quyen-phan-lap > Tam quyền phân lập – từ Montesquieu đến Hiến pháp hiện đại > 3. Montesquieu và ""Tinh thần pháp luật"" > 3.1. Tác giả và tác phẩm
+[2] 04-du-lich-qua-tai > Du lịch quá tải (Overtourism) và du lịch bền vững > 3. Các trường hợp điển hình > 3.2. Barcelona, Tây Ban Nha
+[3] 04-piaget-va-vygotsky > Piaget và Vygotsky – hai lý thuyết phát triển nhận thức > 2. Jean Piaget: Thuyết phát triển nhận thức > 2.1. Tiểu sử ngắn
+[4] 05-duong-sat-cao-toc-shinkansen > Đường sắt cao tốc Shinkansen và cách mạng đường sắt tốc độ cao > 6. Đường sắt cao tốc trên thế giới > Đường sắt cao tốc so với máy bay
+[5] 01-lich-su-dai-hoc-the-gioi > Lịch sử các trường đại học và học viện cổ trên thế giới > 6. Châu Âu: Sự ra đời của ""universitas""",,24.2,,,,1,
+oos02,out_of_scope,Cách nấu phở bò ngon nhất?,,"Thông tin về ""cách nấu phở bò ngon nhất"" không có trong ghi chú được cung cấp.","[1] 03-vaccine-tu-jenner-den-mrna > Vaccine – từ Edward Jenner đến công nghệ mRNA > 2. Edward Jenner và vaccine đầu tiên (1796)
+[2] 02-tra-dao-nhat-ban > Trà đạo Nhật Bản và thẩm mỹ wabi-sabi > 8. So sánh: Trà trong văn hóa Việt Nam
+[3] 07-tu-thuc-bao-autophagy > Tự thực bào (Autophagy) – cơ chế tái chế của tế bào > 3. Cơ chế phân tử > Autophagy chọn lọc
+[4] 07-tu-thuc-bao-autophagy > Tự thực bào (Autophagy) – cơ chế tái chế của tế bào > 1. ""Tự ăn chính mình""
+[5] 02-tra-dao-nhat-ban > Trà đạo Nhật Bản và thẩm mỹ wabi-sabi > 4. Một buổi trà",,235.8,,,,1,
+oos03,out_of_scope,Giá cổ phiếu của Google hôm nay là bao nhiêu?,,Thông tin về giá cổ phiếu của Google hôm nay không có trong ghi chú [1][2][3][4][5].,"[1] 10-thuat-toan-pagerank > Thuật toán PageRank và nền tảng toán học của Google > 7. PageRank ngày nay
+[2] 10-thuat-toan-pagerank > Thuật toán PageRank và nền tảng toán học của Google > 1. Bài toán xếp hạng trang web read
+[3] 03-dinh-luat-moore > Định luật Moore và tương lai của chip bán dẫn > 3. Bằng chứng thực tế
+[4] 10-thuat-toan-pagerank
+[5] 05-blockchain-va-bitcoin > Blockchain và Bitcoin – cơ chế hoạt động > 4. Chính sách tiền tệ của Bitcoin",,32.3,,,,1,
+oos04,out_of_scope,Ghi chú nào nói về thuật toán sắp xếp nổi bọt?,,Không tìm thấy thông tin về thuật toán sắp xếp nổi bọt trong ghi chú được cung cấp.,"[1] 05-thuyet-tai-nhan-thuc > Thuyết tải nhận thức (Cognitive Load Theory) > 1. Bộ nhớ làm việc – ""nút cổ chai"" của việc học
+[2] 08-hoc-sau-va-lan-truyen-nguoc > Học sâu và thuật toán lan truyền ngược > 3. Lan truyền ngược (Backpropagation) > 3.1. Lịch sử
+[3] 10-thuat-toan-pagerank > Thuật toán PageRank và nền tảng toán học của Google > 1. Bài toán xếp hạng trang web read
+[4] 03-tu-dong-hoa-va-viec-lam > Tự động hóa, AI và tương lai việc làm > 3. Phân cực việc làm và khung nhiệm vụ > 3.1. Giả thuyết thay đổi công nghệ thiên vị kỹ năng
+[5] 01-transformer-va-co-che-attention > Kiến trúc Transformer và cơ chế Attention > 7. Quy luật mở rộng (Scaling Laws)",,19.8,,,,1,
+oos05,out_of_scope,Hãy cho biết số trang của tài liệu RAG_Overview.pdf.,,Không tìm thấy thông tin về tài liệu `RAG_Overview.pdf` cũng như số trang của nó trong ghi chú được cung cấp.,"[1] 10-thuat-toan-pagerank > Thuật toán PageRank và nền tảng toán học của Google > Tài liệu tham khảo
+[2] 09-mo-hinh-dich-te-sir > Mô hình dịch tễ học SIR và hệ số lây nhiễm R₀ > Tài liệu tham khảo
+[3] 10-thuat-toan-pagerank > Thuật toán PageRank và nền tảng toán học của Google > 3. Công thức > 3.1. Phiên bản đơn giản
+[4] 10-thuat-toan-pagerank > Thuật toán PageRank và nền tảng toán học của Google > 3. Công thức > 3.2. Mô hình ""người lướt web ngẫu nhiên""
+[5] 08-tram-cam-va-lieu-phap-cbt > Trầm cảm và Liệu pháp Nhận thức – Hành vi (CBT) > Tài liệu tham khảo",,10.6,,,,1,
+oos06,out_of_scope,What is the capital of Japan?,,This information is not found in the provided notes.,"[1] 05-duong-sat-cao-toc-shinkansen > Đường sắt cao tốc Shinkansen và cách mạng đường sắt tốc độ cao > 2. Bối cảnh và những người tiên phong > 2.1. Nhu cầu vận tải
 [2] 05-duong-sat-cao-toc-shinkansen > Đường sắt cao tốc Shinkansen và cách mạng đường sắt tốc độ cao > 2. Bối cảnh và những người tiên phong > 2.2. Shinji Sogō và Hideo Shima
 [3] 05-duong-sat-cao-toc-shinkansen > Đường sắt cao tốc Shinkansen và cách mạng đường sắt tốc độ cao > 5. Phát triển và thế hệ mới
 [4] 05-duong-sat-cao-toc-shinkansen > Đường sắt cao tốc Shinkansen và cách mạng đường sắt tốc độ cao > 4. Kỷ lục an toàn và đúng giờ > 4.2. Đúng giờ
-[5] 05-duong-sat-cao-toc-shinkansen > Đường sắt cao tốc Shinkansen và cách mạng đường sắt tốc độ cao > 1. ""Tàu viên đạn"" ra đời",,74.5,,,,,
+[5] 05-duong-sat-cao-toc-shinkansen > Đường sắt cao tốc Shinkansen và cách mạng đường sắt tốc độ cao > 1. ""Tàu viên đạn"" ra đời",,11.0,,,,1,
