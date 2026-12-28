@@ -58,7 +58,10 @@ export default function EditorPane(p: Props) {
   const { note, engine } = p;
   const taRef = useRef<HTMLTextAreaElement>(null);
   const readRef = useRef<HTMLDivElement>(null);
-  const titleAtFocus = useRef(note.title);
+  // Tên đang gõ dở: chỉ lưu khi gõ xong (Enter / rời ô). Lưu tự động giữa chừng thì tên trống hoặc trùng bị máy chủ
+  // từ chối và tên cũ trả về đè lên chữ đang gõ.
+  const titleDraft = useRef<{ key: string; old: string; text: string } | null>(null);
+  const [titleText, setTitleText] = useState<string | null>(null); // khác null = đang sửa tên
   const lastLocal = useRef(note.content);
   const [text, setText] = useState(note.content);
   const [ac, setAc] = useState<Autocomplete | null>(null);
@@ -143,12 +146,15 @@ export default function EditorPane(p: Props) {
     insertImages(files);
   };
 
+  // Thay nội dung textarea làm con trỏ nhảy về cuối, và focus() sẽ cuộn theo con trỏ đó: giữ nguyên vị trí cuộn.
   const select = (from: number, to: number) => {
+    const top = taRef.current?.scrollTop ?? 0;
     requestAnimationFrame(() => {
       const ta = taRef.current;
       if (ta) {
-        ta.focus();
+        ta.focus({ preventScroll: true });
         ta.setSelectionRange(from, to);
+        ta.scrollTop = top;
       }
     });
   };
@@ -253,14 +259,25 @@ export default function EditorPane(p: Props) {
   };
 
   const commitTitle = () => {
-    const old = titleAtFocus.current;
-    if (!note.title.trim()) {
-      engine.edit(note.key, { title: old });
-      return;
-    }
-    if (note.title !== old) p.onRenamed(note.key, old, note.title);
-    titleAtFocus.current = note.title;
+    const d = titleDraft.current;
+    titleDraft.current = null;
+    setTitleText(null);
+    const title = d?.text.trim();
+    if (!d || !title || title === d.old) return; // để trống: giữ tên cũ
+    engine.edit(d.key, { title });
+    p.onRenamed(d.key, d.old, title);
   };
+  const commitTitleRef = useRef(commitTitle);
+  commitTitleRef.current = commitTitle;
+  // Đóng tab / đổi ghi chú / tải lại trang khi con trỏ còn trong ô tên: vẫn lưu tên vừa gõ.
+  useEffect(() => {
+    const flush = () => commitTitleRef.current();
+    window.addEventListener("beforeunload", flush);
+    return () => {
+      window.removeEventListener("beforeunload", flush);
+      flush();
+    };
+  }, [note.key]);
 
   const saveLink = () => {
     const url = normalizePdfUrl(linkDraft ?? "");
@@ -320,9 +337,11 @@ export default function EditorPane(p: Props) {
   return (
     <div className="editor-pane">
       <div className="pane-toolbar">
-        <input className="title-input" value={note.title} placeholder="Tiêu đề ghi chú"
-               onFocus={() => { titleAtFocus.current = note.title; }}
-               onChange={(e) => engine.edit(note.key, { title: e.target.value })}
+        <input className="title-input" value={titleText ?? note.title} placeholder="Tiêu đề ghi chú"
+               onChange={(e) => {
+                 titleDraft.current = { key: note.key, old: titleDraft.current?.old ?? note.title, text: e.target.value };
+                 setTitleText(e.target.value);
+               }}
                onBlur={commitTitle}
                onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
         {(p.folders.length > 0 || note.folder_id !== null) && (
@@ -370,7 +389,7 @@ export default function EditorPane(p: Props) {
       )}
 
       {showEdit && (
-        <div className="format-bar">
+        <div className="format-bar" onMouseDown={(e) => e.preventDefault() /* bấm nút không làm khung soạn mất focus */}>
           <button title="Đậm (Ctrl+B)" onClick={() => wrap("**", "**", "đậm")}><b>B</b></button>
           <button title="Nghiêng (Ctrl+I)" onClick={() => wrap("*", "*", "nghiêng")}><i>I</i></button>
           <button title="Gạch ngang" onClick={() => wrap("~~", "~~", "văn bản")}><s>S</s></button>
